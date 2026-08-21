@@ -1,0 +1,43 @@
+# dependencias
+node_modules/
+.pnp
+.pnp.*
+.yarn/*
+
+# builds
+.next/
+out/
+build/
+dist/
+
+# entorno
+.env
+.env.local
+.env*.local
+!.env.example
+
+# testing
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+
+# infra local
+.worktrees/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# subida local de imagenes en desarrollo
+public/uploads/
+!public/uploads/.gitkeep
+
+# vercel / typescript
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+# sistema
+.DS_Store
+Thumbs.db
