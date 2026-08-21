@@ -38,6 +38,9 @@ public/uploads/
 *.tsbuildinfo
 next-env.d.ts
 
+# cliente de prisma generado (se regenera con `pnpm db:generate`)
+src/generated/
+
 # sistema
 .DS_Store
 Thumbs.db
