@@ -388,6 +388,15 @@ hecho para soportar esa traducción.
 
 ### 9.2 Estrategia elegida
 
+> **⚠️ CORRECCIÓN (2026-08-21, tras la Fase 2).** Esta sección afirmaba más abajo que hay que llamar
+> `revalidateTag(tag, 'max')` *"siempre con el segundo argumento"*. **Es falso y hace lo contrario de
+> lo que se busca.** `backend-engineer` lo verificó leyendo `next/dist/server/revalidation-utils.js`:
+> el perfil se traduce a `{ expire: cacheLife.expire }`, y el `expire` del perfil `'max'` es *nunca*,
+> de modo que `revalidateTag(tag, 'max')` **no invalida nada**. Se comprobó en caliente: con `'max'`
+> la home seguía sirviendo HTML viejo. La implementación usa `revalidateTag(tag, { expire: 0 })` en
+> `src/app/api/revalidate/route.ts`, y `updateTag()` dentro de las Server Actions, que sí es correcto.
+> El resto de la estrategia de esta sección se mantiene válido y así se implementó.
+
 **Render estático/cacheado de las rutas públicas + invalidación explícita por tags emitida desde cada
 Server Action del panel.** El sitio público se sirve como HTML pre-renderizado desde el CDN de Vercel;
 Postgres solo se consulta cuando un tag fue invalidado. Guardar en `/admin` invalida los tags afectados
