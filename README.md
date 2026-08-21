@@ -11,7 +11,7 @@ con panel de administracion propio.
 | Fase | Alcance | Estado |
 |------|---------|--------|
 | 0 | Bootstrap del repo y subagentes | completada |
-| 1 | Arquitectura + research de contenido | en curso |
+| 1 | Arquitectura + research de contenido | completada, en revision |
 | 2 | Backend, datos y panel admin | pendiente |
 | 3 | Diseno "nordico serio" + QA | pendiente |
 | 4 | Integracion y entrega | pendiente |
@@ -23,3 +23,4 @@ con panel de administracion propio.
 - [docs/data-model.md](docs/data-model.md) — modelo de datos
 - [docs/qa-report.md](docs/qa-report.md) — reporte de QA
 - [content-source/](content-source/) — contenido migrado del sitio actual
+- [docs/prs/](docs/prs/) — registro de pull requests integrados
