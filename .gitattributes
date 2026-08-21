@@ -1,0 +1,15 @@
+# Finales de linea: LF tanto en el repositorio como en el working tree.
+# El despliegue es Linux (Vercel) y el equipo es una sola persona en Windows,
+# asi que fijar LF evita el ruido de CRLF en cada commit sin costo real.
+* text=auto eol=lf
+
+# Binarios: nunca normalizar ni diffear como texto.
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.avif  binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
