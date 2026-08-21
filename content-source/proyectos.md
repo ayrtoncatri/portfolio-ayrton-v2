@@ -25,7 +25,7 @@ encabezado_detalle:
   titulo_tecnologias: "Runas de Tecnología"
   cta_demo: "Ver Demo"
   cta_repo: "Ver Código"
-  fuente: [código/app/proyectos/[slug]/page.tsx]
+  fuente: ["código/app/proyectos/[slug]/page.tsx"]
 etiquetas_tarjeta:
   cta_detalle: "Ver Saber"
   cta_demo: "Demo"
