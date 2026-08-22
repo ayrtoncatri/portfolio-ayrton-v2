@@ -41,23 +41,38 @@ export const getProyectos = unstable_cache(fetchProyectosPublicos, ['projects'],
  * Detalle publico por slug. Se cachea con su tag individual `project:<slug>`
  * ademas del tag de coleccion, tal como fija el ADR §9.2.
  */
-export function getProyectoPorSlug(slug: string) {
-  return unstable_cache(
+export async function getProyectoPorSlug(slug: string) {
+  const proyecto = await unstable_cache(
     async () => {
-      const proyecto = await prisma.project.findUnique({
+      const fila = await prisma.project.findUnique({
         where: { slug },
         include: includeProyecto,
       });
 
-      if (!proyecto || !proyecto.isPublished) return null;
+      if (!fila || !fila.isPublished) return null;
       return {
-        ...proyecto,
-        images: proyecto.images.filter((imagen) => imagen.isVisible),
+        ...fila,
+        images: fila.images.filter((imagen) => imagen.isVisible),
       };
     },
     ['project-by-slug', slug],
     { tags: [CACHE_TAGS.projects, projectTag(slug), CACHE_TAGS.media] }
   )();
+
+  if (!proyecto) return null;
+
+  // `unstable_cache` serializa a JSON para guardar. En un acierto de cache las
+  // fechas vuelven como `string`, pero TypeScript las sigue tipando `Date`, asi
+  // que `typecheck` no ve nada raro y el fallo aparece recien en runtime cuando
+  // alguien llama `.toISOString()` (QA-001: tres paginas devolvian 500 pasada la
+  // primera hora). Rehidratarlas aqui devuelve la verdad al tipo declarado, y de
+  // paso protege a cualquier consumidor futuro.
+  return {
+    ...proyecto,
+    publishedAt: proyecto.publishedAt ? new Date(proyecto.publishedAt) : null,
+    createdAt: new Date(proyecto.createdAt),
+    updatedAt: new Date(proyecto.updatedAt),
+  };
 }
 
 /** Slugs publicados. Lo consume `generateStaticParams` de `/proyectos/[slug]`. */
