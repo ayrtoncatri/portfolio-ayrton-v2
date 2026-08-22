@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { RejillaDeSkills } from '@/components/public/bloques';
-import { PageHeader } from '@/components/public/section';
+import { PageHeader, SeccionDeListado } from '@/components/public/section';
 import { etiquetaDeRuta } from '@/lib/rutas';
 import { getSiteSettings } from '@/server/queries/site-settings';
 import { getSkills } from '@/server/queries/skills';
@@ -43,9 +43,13 @@ export default async function SkillsPage() {
         ) : null}
       </PageHeader>
 
-      <div className="container-page py-16 sm:py-20 lg:py-24">
+      <SeccionDeListado
+        id="categorias"
+        titulo="Categorías de habilidades técnicas"
+        className="container-page py-16 sm:py-20 lg:py-24"
+      >
         <RejillaDeSkills categorias={categorias} />
-      </div>
+      </SeccionDeListado>
     </>
   );
 }

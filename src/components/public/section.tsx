@@ -118,3 +118,36 @@ export function PageHeader({
     </header>
   );
 }
+
+/**
+ * Sección de listado de una página interior.
+ *
+ * Existe por una razón muy concreta de accesibilidad: las tarjetas de proyecto,
+ * las entradas de experiencia y los grupos de skills usan `h3` porque en la
+ * home cuelgan del `h2` de su sección. En sus páginas dedicadas no hay ese `h2`
+ * intermedio, así que la jerarquía saltaría de `h1` a `h3`.
+ *
+ * El título va en `sr-only` porque visualmente sería una repetición del `h1`
+ * que está tres centímetros más arriba, pero para quien navega por encabezados
+ * es la etiqueta que le dice qué contiene la región.
+ */
+export function SeccionDeListado({
+  id,
+  titulo,
+  children,
+  className,
+}: {
+  id: string;
+  titulo: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-titulo`} className={className}>
+      <h2 id={`${id}-titulo`} className="sr-only">
+        {titulo}
+      </h2>
+      {children}
+    </section>
+  );
+}

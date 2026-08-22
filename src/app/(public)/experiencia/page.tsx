@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { ListaDeExperiencias } from '@/components/public/bloques';
 import { EnlaceAccion } from '@/components/public/enlace-accion';
-import { PageHeader } from '@/components/public/section';
+import { PageHeader, SeccionDeListado } from '@/components/public/section';
 import { etiquetaDeRuta } from '@/lib/rutas';
 import { getExperiencias } from '@/server/queries/experience';
 import { getSiteSettings } from '@/server/queries/site-settings';
@@ -57,13 +57,17 @@ export default async function ExperienciaPage() {
         ) : null}
       </PageHeader>
 
-      <div className="container-page py-16 sm:py-20 lg:py-24">
+      <SeccionDeListado
+        id="trayectoria"
+        titulo="Listado de experiencias profesionales"
+        className="container-page py-16 sm:py-20 lg:py-24"
+      >
         {/*
           La lista completa NO recorta los logros: `/experiencia` es donde se
           leen enteros. El resumen de la home es el que aplica `limiteDeLogros`.
         */}
         <ListaDeExperiencias experiencias={experiencias} />
-      </div>
+      </SeccionDeListado>
     </>
   );
 }

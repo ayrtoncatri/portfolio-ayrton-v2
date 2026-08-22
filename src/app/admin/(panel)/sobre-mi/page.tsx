@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { AboutForm } from '@/components/admin/forms/about-form';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
 import { getAboutParaPanel } from '@/server/queries/about';
 
 export const dynamic = 'force-dynamic';
@@ -13,15 +14,12 @@ export default async function AdminAboutPage() {
   const about = await getAboutParaPanel();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Sobre Mí</h1>
-        <p className="text-sm text-parchment/60">
-          Texto largo en Markdown, foto de perfil, soft skills y formacion.
-        </p>
-      </header>
-
+    <ContenedorDePagina>
+      <CabeceraDePagina
+        titulo="Sobre Mí"
+        descripcion="Texto largo en Markdown, foto de perfil, fortalezas y formación."
+      />
       <AboutForm about={about} />
-    </div>
+    </ContenedorDePagina>
   );
 }

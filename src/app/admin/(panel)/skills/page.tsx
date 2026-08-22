@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SkillsManager } from '@/components/admin/forms/skills-manager';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
 import { getSkillsParaPanel } from '@/server/queries/skills';
 
 export const dynamic = 'force-dynamic';
@@ -13,14 +14,11 @@ export default async function AdminSkillsPage() {
   const categorias = await getSkillsParaPanel();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Skills</h1>
-        <p className="text-sm text-parchment/60">
-          Categorias y habilidades. Ambas listas son ordenables y el orden de las
-          habilidades es propio de cada categoria.
-        </p>
-      </header>
+    <ContenedorDePagina ancho="lista">
+      <CabeceraDePagina
+        titulo="Skills"
+        descripcion="Categorías y habilidades. Ambas listas son ordenables, y el orden de las habilidades es propio de cada categoría."
+      />
 
       <SkillsManager
         categorias={categorias.map((categoria) => ({
@@ -39,6 +37,6 @@ export default async function AdminSkillsPage() {
           })),
         }))}
       />
-    </div>
+    </ContenedorDePagina>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { RejillaDeProyectos } from '@/components/public/bloques';
 import { ListaDeEtiquetas } from '@/components/public/etiquetas';
-import { PageHeader } from '@/components/public/section';
+import { PageHeader, SeccionDeListado } from '@/components/public/section';
 import { etiquetaDeRuta } from '@/lib/rutas';
 import { getProyectos } from '@/server/queries/projects';
 import { getSiteSettings } from '@/server/queries/site-settings';
@@ -47,9 +47,13 @@ export default async function ProyectosPage() {
         ) : null}
       </PageHeader>
 
-      <div className="container-page py-16 sm:py-20 lg:py-24">
+      <SeccionDeListado
+        id="listado"
+        titulo="Listado de proyectos"
+        className="container-page py-16 sm:py-20 lg:py-24"
+      >
         <RejillaDeProyectos proyectos={proyectos} primeraEsPrioritaria />
-      </div>
+      </SeccionDeListado>
     </>
   );
 }
