@@ -33,13 +33,13 @@ for (const ancho of ANCHOS) {
     test.use({ viewport: { width: ancho.width, height: ancho.height } });
 
     test('ninguna ruta publica desborda horizontalmente', async ({ page }) => {
-      // QA-015: a 375 px, `/` y `/proyectos` desbordan 104 px por el
-      // `truncate` de la categoria dentro de un flex sin `min-w-0`.
-      // El escenario describe el comportamiento CORRECTO y se marca como fallo
-      // esperado; avisara solo el dia que se arregle.
-      if (ancho.width === 375) {
-        test.fail(true, 'QA-015: desbordamiento horizontal conocido en / y /proyectos');
-      }
+      // QA-015 (resuelto): `/` y `/proyectos` desbordaban 104 px a 375 px.
+      // La causa real no era el `truncate` de la categoria sino los grids
+      // declarados sin columna base: sin `grid-cols-1`, la pista implicita es
+      // `auto` y se dimensiona por el contenido, asi que la tarjeta medía 459 px
+      // en un viewport de 375. Se agrego `grid-cols-1` a los seis grids que lo
+      // omitian y ambas rutas quedaron en 0 px de desbordamiento, medido.
+      // El `test.fail()` que cubria este escenario se retiro aqui.
 
       const desbordadas: string[] = [];
 

@@ -147,7 +147,7 @@ export function FormularioDeContacto({
       noValidate
       className="relative flex flex-col gap-6 border border-edge bg-surface p-6 sm:p-8"
     >
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <CampoPublico
           id="contacto-nombre"
           etiqueta="Nombre"
