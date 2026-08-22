@@ -9,7 +9,7 @@
 
 | Pasada | Fecha | Alcance | Estado |
 |---|---|---|---|
-| 1 | 2026-08-22 | Cobertura completa del DoD §7 | En curso |
+| 1 | 2026-08-22 | Cobertura completa del DoD §7 | Cerrada. Veredicto: **no aprobado** |
 
 ---
 
@@ -32,9 +32,10 @@ drivers de storage Cloudinary y Vercel Blob, y el envío real de correo con Rese
 
 ## Resumen ejecutivo
 
-**Veredicto: NO puede avanzar a `main` todavía.** Hay un hallazgo **bloqueante** que rompe el
-build de producción de forma reproducible, más tres hallazgos **mayores**. El resto del sistema
-está sólido y en muchos frentes es mejor de lo que prometían los PR anteriores.
+**Veredicto: NO puede avanzar a `main` todavía.** Hay un hallazgo **bloqueante** que deja tres
+páginas públicas devolviendo 500 en producción, más cinco hallazgos **mayores** y un incumplimiento
+del propio Definition of Done (Lighthouse móvil). El resto del sistema está sólido y en varios
+frentes resiste mejor el escrutinio de lo que los PR anteriores prometían.
 
 ### Lo que está listo
 
