@@ -1,5 +1,6 @@
 'use client';
 
+import { ImageIcon } from 'lucide-react';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import {
@@ -13,6 +14,7 @@ import {
   borrarMedio,
   subirMedio,
 } from '@/server/actions/media';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Boton } from '../boton';
 import { CampoSelect, CampoTexto, Fieldset } from '../campos';
 import { useAccion } from '../usar-accion';
@@ -22,6 +24,10 @@ import { useAccion } from '../usar-accion';
  *
  * El borrado muestra ANTES cuantas entidades usan el archivo
  * (docs/data-model.md §10, punto 8) y exige confirmar cuando hay referencias.
+ *
+ * QA-017: la línea de metadatos de cada archivo y el estado vacío usaban
+ * `parchment/50` (4,27:1 y 4,36:1 medidos), por debajo del 4,5:1 de AA. Ahora
+ * salen de los tokens: `faint` da 5,70:1 sobre `surface` y `muted` 7,97:1.
  */
 
 export type MedioEnPanel = {
@@ -84,7 +90,7 @@ function Subidor() {
         type="file"
         accept={ALLOWED_IMAGE_MIME_TYPES.join(',')}
         aria-label="Elegir imagen para subir"
-        className="text-xs file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-parchment"
+        className="w-full rounded-md border border-edge-strong bg-raised px-3 py-1.5 text-xs text-parchment file:mr-3 file:cursor-pointer file:rounded-sm file:border-0 file:bg-edge file:px-3 file:py-1 file:font-sans file:text-xs file:font-medium file:text-parchment"
         onChange={(evento) => {
           const elegido = evento.target.files?.[0] ?? null;
           setError(null);
@@ -117,7 +123,7 @@ function Subidor() {
       />
 
       {error ? (
-        <p role="alert" className="text-xs text-red-300">
+        <p role="alert" className="text-xs font-medium text-rust">
           {error}
         </p>
       ) : null}
@@ -137,8 +143,8 @@ function FilaDeMedio({ medio }: { medio: MedioEnPanel }) {
   const [title, setTitle] = useState(medio.title ?? '');
 
   return (
-    <li className="flex flex-col gap-3 rounded-md border border-white/10 bg-white/[0.03] p-3 sm:flex-row">
-      <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded border border-white/10 bg-black/40">
+    <li className="flex flex-col gap-3 rounded-md border border-edge bg-surface p-3 sm:flex-row">
+      <div className="relative h-24 w-32 shrink-0 overflow-hidden rounded-sm border border-edge bg-raised">
         {medio.kind === 'IMAGE' ? (
           <Image
             src={medio.url}
@@ -148,14 +154,14 @@ function FilaDeMedio({ medio }: { medio: MedioEnPanel }) {
             className="object-contain"
           />
         ) : (
-          <span className="flex h-full items-center justify-center text-xs text-parchment/50">
+          <span className="flex h-full items-center justify-center font-sans text-xs font-medium text-muted">
             PDF
           </span>
         )}
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p className="text-xs text-parchment/50">
+        <p className="font-sans text-xs text-faint">
           {medio.folder} · {medio.mimeType} · {pesoLegible(medio.bytes)} ·{' '}
           {medio.provider.toLowerCase()} ·{' '}
           {medio.referencias === 0
@@ -219,9 +225,11 @@ export function MediaManager({ medios }: { medios: MedioEnPanel[] }) {
       <Subidor />
 
       {medios.length === 0 ? (
-        <p className="rounded-md border border-dashed border-white/15 px-4 py-8 text-center text-sm text-parchment/50">
-          Todavía no hay archivos.
-        </p>
+        <EmptyState
+          icono={ImageIcon}
+          titulo="Todavía no hay archivos"
+          descripcion="Sube aquí las imágenes que usarán el hero, los proyectos y la foto de Sobre Mí. Cada archivo se puede reutilizar en varias secciones."
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {medios.map((medio) => (

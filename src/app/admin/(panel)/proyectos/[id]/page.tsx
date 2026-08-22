@@ -1,7 +1,12 @@
+import { ExternalLink } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ProjectForm } from '@/components/admin/forms/project-form';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { getMedios } from '@/server/queries/media';
 import { getProyectoPorId } from '@/server/queries/projects';
 
 export const dynamic = 'force-dynamic';
@@ -17,20 +22,54 @@ export default async function EditarProyectoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const proyecto = await getProyectoPorId(id);
+  const [proyecto, medios] = await Promise.all([
+    getProyectoPorId(id),
+    getMedios({ kind: 'IMAGE', limite: 60 }),
+  ]);
 
   if (!proyecto) notFound();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <Link href="/admin/proyectos" className="text-xs text-ice underline">
-          ← Volver a proyectos
-        </Link>
-        <h1 className="text-2xl font-semibold">{proyecto.title}</h1>
-      </header>
+    <ContenedorDePagina>
+      <CabeceraDePagina
+        titulo={proyecto.title}
+        descripcion={`${proyecto.year} · ${proyecto.category} · /proyectos/${proyecto.slug}`}
+        volver={{ href: '/admin/proyectos', texto: 'Volver a Proyectos' }}
+        acciones={
+          <>
+            {proyecto.isPublished ? (
+              <Badge variant="success" conPunto>
+                Publicado
+              </Badge>
+            ) : (
+              <Badge variant="warning" conPunto>
+                Borrador
+              </Badge>
+            )}
+
+            {proyecto.isPublished ? (
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href={`/proyectos/${proyecto.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink aria-hidden="true" />
+                  Ver en el sitio
+                  <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       <ProjectForm
+        biblioteca={medios.map((medio) => ({
+          id: medio.id,
+          url: medio.url,
+          alt: medio.alt,
+        }))}
         proyecto={{
           id: proyecto.id,
           title: proyecto.title,
@@ -69,14 +108,19 @@ export default async function EditarProyectoPage({
                 height: proyecto.ogImage.height,
               }
             : null,
+          // `altOverride` viaja aparte del `alt` del archivo: si se fusionaran,
+          // guardar volvería a escribir como texto propio del proyecto algo que
+          // en realidad pertenece al `MediaAsset`.
           galeria: proyecto.images.map((imagen) => ({
             mediaId: imagen.mediaId,
             url: imagen.media.url,
-            alt: imagen.altOverride ?? imagen.media.alt,
-            caption: imagen.caption,
+            mediaAlt: imagen.media.alt,
+            altOverride: imagen.altOverride ?? '',
+            caption: imagen.caption ?? '',
+            isVisible: imagen.isVisible,
           })),
         }}
       />
-    </div>
+    </ContenedorDePagina>
   );
 }

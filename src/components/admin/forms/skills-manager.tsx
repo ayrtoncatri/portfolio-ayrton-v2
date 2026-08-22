@@ -19,6 +19,7 @@ import {
 import { Boton } from '../boton';
 import { CampoArea, CampoCheckbox, CampoTexto, Fieldset } from '../campos';
 import { ListaOrdenable } from '../lista-ordenable';
+import { useAvisoDeErrores } from '../errores-de-formulario';
 import { useAccion } from '../usar-accion';
 
 /**
@@ -58,6 +59,7 @@ function CategoriaForm({
   alTerminar: () => void;
 }) {
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
 
   const {
     register,
@@ -92,7 +94,11 @@ function CategoriaForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(enviar)} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <CampoTexto
         id={`categoria-nombre-${categoria?.id ?? 'nueva'}`}
         etiqueta="Nombre de la categoría"
@@ -152,6 +158,7 @@ function SkillForm({
   alTerminar: () => void;
 }) {
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
 
   const {
     register,
@@ -185,8 +192,8 @@ function SkillForm({
 
   return (
     <form
-      onSubmit={handleSubmit(enviar)}
-      className="flex flex-col gap-3 rounded-md border border-white/10 p-3"
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-3 rounded-md border border-edge bg-surface p-3"
       noValidate
     >
       <input type="hidden" {...register('categoryId')} />
@@ -222,8 +229,13 @@ function SkillForm({
       />
 
       <div className="flex gap-2">
+        {/* QA-013: el botón que ABRE este formulario ya se llama "Agregar
+            habilidad". Dos controles con el mismo nombre accesible en la misma
+            región son indistinguibles para un lector de pantalla, así que el
+            de envío usa el verbo del resultado, igual que hace la categoría
+            ("Nueva categoría" abre, "Crear categoría" envía). */}
         <Boton type="submit" cargando={pendiente}>
-          {skill ? 'Guardar' : 'Agregar habilidad'}
+          {skill ? 'Guardar habilidad' : 'Crear habilidad'}
         </Boton>
         <Boton variante="secundario" onClick={alTerminar}>
           Cancelar
@@ -252,14 +264,14 @@ function SkillsDeCategoria({ categoria }: { categoria: CategoriaEnPanel }) {
             <div className="flex gap-1">
               <Boton
                 variante="secundario"
-                className="px-3 py-1.5 text-xs"
+                tamano="sm"
                 onClick={() => setEditando(editando === skill.id ? null : skill.id)}
               >
                 {editando === skill.id ? 'Cerrar' : 'Editar'}
               </Boton>
               <Boton
                 variante="peligro"
-                className="px-3 py-1.5 text-xs"
+                tamano="sm"
                 cargando={pendiente}
                 onClick={() => {
                   if (!window.confirm(`¿Eliminar la habilidad "${skill.name}"?`)) return;
@@ -323,7 +335,7 @@ export function SkillsManager({ categorias }: { categorias: CategoriaEnPanel[] }
               <div className="flex gap-1">
                 <Boton
                   variante="secundario"
-                  className="px-3 py-1.5 text-xs"
+                  tamano="sm"
                   onClick={() =>
                     setEditandoCategoria(
                       editandoCategoria === categoria.id ? null : categoria.id
@@ -334,7 +346,7 @@ export function SkillsManager({ categorias }: { categorias: CategoriaEnPanel[] }
                 </Boton>
                 <Boton
                   variante="peligro"
-                  className="px-3 py-1.5 text-xs"
+                  tamano="sm"
                   cargando={pendiente}
                   onClick={() => {
                     if (!window.confirm(`¿Eliminar la categoría "${categoria.name}"?`))

@@ -162,7 +162,7 @@ export default async function ProyectoPage({
           />
         </Reveal>
 
-        <div className="mt-14 grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
+        <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-16">
           <div className="min-w-0">
             <Reveal>
               {proyecto.contentMarkdown ? (
@@ -234,7 +234,7 @@ export default async function ProyectoPage({
           aria-label="Otros proyectos"
           className="border-t border-hairline bg-carbon/40"
         >
-          <div className="container-page grid gap-6 py-10 sm:grid-cols-2 sm:py-12">
+          <div className="container-page grid grid-cols-1 gap-6 py-10 sm:grid-cols-2 sm:py-12">
             {anterior ? (
               <Link
                 href={`/proyectos/${anterior.slug}`}

@@ -10,6 +10,7 @@ import { actualizarExperiencia, crearExperiencia } from '@/server/actions/experi
 import { Boton } from '../boton';
 import { CampoArea, CampoCheckbox, CampoTexto, Fieldset } from '../campos';
 import { SelectorDeImagen, type ImagenActual } from '../selector-de-imagen';
+import { useAvisoDeErrores } from '../errores-de-formulario';
 import { useAccion } from '../usar-accion';
 
 type Entrada = z.input<typeof experienceSchema>;
@@ -61,6 +62,7 @@ function valoresIniciales(experiencia: ExperienciaEditable): Entrada {
 export function ExperienceForm({ experiencia }: { experiencia: ExperienciaEditable }) {
   const router = useRouter();
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
   const [logo, setLogo] = useState<ImagenActual>(experiencia?.logo ?? null);
 
   const {
@@ -106,7 +108,11 @@ export function ExperienceForm({ experiencia }: { experiencia: ExperienciaEditab
   }
 
   return (
-    <form onSubmit={handleSubmit(enviar)} className="flex flex-col gap-6" noValidate>
+    <form
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-6"
+      noValidate
+    >
       <Fieldset titulo="Cargo">
         <CampoTexto
           id="company"
@@ -192,11 +198,13 @@ export function ExperienceForm({ experiencia }: { experiencia: ExperienciaEditab
         />
 
         <div className="flex flex-col gap-3">
-          <p className="text-sm font-medium text-parchment/90">Logros de impacto</p>
+          <p className="font-sans text-sm font-medium text-parchment">
+            Logros de impacto
+          </p>
           {logros.fields.map((campo, indice) => (
             <div
               key={campo.id}
-              className="flex flex-col gap-2 rounded-md border border-white/10 p-3"
+              className="flex flex-col gap-2 rounded-md border border-edge p-3"
             >
               <CampoArea
                 id={`achievement-${indice}`}

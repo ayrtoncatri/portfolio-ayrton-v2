@@ -72,7 +72,7 @@ export function RejillaDeProyectos({
   }
 
   return (
-    <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {proyectos.map((proyecto, indice) => (
         <Reveal
           as="li"
@@ -107,7 +107,7 @@ export function RejillaDeSkills({
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       {categorias.map((categoria, indice) => (
         <GrupoDeSkills key={categoria.id} categoria={categoria} indice={indice} />
       ))}
@@ -152,7 +152,7 @@ export function DestacadosSobreMi({
   if (destacados.length === 0) return null;
 
   return (
-    <ul className="grid gap-px overflow-hidden border border-edge bg-edge sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-px overflow-hidden border border-edge bg-edge sm:grid-cols-2">
       {destacados.map((destacado, indice) => (
         <Reveal
           as="li"

@@ -11,6 +11,7 @@ import { Boton } from '../boton';
 import { CampoArea, CampoCheckbox, CampoTexto, Fieldset } from '../campos';
 import { SelectorDeCv } from '../selector-de-cv';
 import { SelectorDeImagen, type ImagenActual } from '../selector-de-imagen';
+import { useAvisoDeErrores } from '../errores-de-formulario';
 import { useAccion } from '../usar-accion';
 
 type Entrada = z.input<typeof siteSettingsSchema>;
@@ -48,6 +49,7 @@ function valoresIniciales(settings: SiteSettingsParaPanel): Entrada {
 
 export function SettingsForm({ settings }: { settings: SiteSettingsParaPanel }) {
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
   const [og, setOg] = useState<ImagenActual>(
     settings?.ogImage
       ? {
@@ -96,7 +98,11 @@ export function SettingsForm({ settings }: { settings: SiteSettingsParaPanel }) 
   }
 
   return (
-    <form onSubmit={handleSubmit(enviar)} className="flex flex-col gap-6" noValidate>
+    <form
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-6"
+      noValidate
+    >
       <Fieldset titulo="Identidad y SEO">
         <CampoTexto
           id="siteName"
@@ -241,7 +247,7 @@ export function SettingsForm({ settings }: { settings: SiteSettingsParaPanel }) 
         {enlaces.fields.map((campo, indice) => (
           <div
             key={campo.id}
-            className="flex flex-col gap-3 rounded-md border border-white/10 p-3"
+            className="flex flex-col gap-3 rounded-md border border-edge p-3"
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <CampoTexto

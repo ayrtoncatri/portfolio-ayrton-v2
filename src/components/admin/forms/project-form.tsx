@@ -9,8 +9,32 @@ import { projectSchema } from '@/lib/schemas/project';
 import { actualizarProyecto, crearProyecto } from '@/server/actions/projects';
 import { Boton } from '../boton';
 import { CampoArea, CampoCheckbox, CampoTexto, Fieldset } from '../campos';
+import { useAvisoDeErrores } from '../errores-de-formulario';
+import {
+  GaleriaDeProyecto,
+  type ImagenDeGaleria,
+  type MedioDeBiblioteca,
+} from '../galeria-de-proyecto';
 import { SelectorDeImagen, type ImagenActual } from '../selector-de-imagen';
 import { useAccion } from '../usar-accion';
+
+/**
+ * Formulario de proyecto (brief §5).
+ *
+ * Valida en el cliente con EL MISMO `projectSchema` que revalida la Server
+ * Action: una sola fuente de verdad, tal como fija el ADR-001 §10.1.
+ *
+ * Dos cosas que este formulario aprendió por las malas:
+ *
+ *  - **QA-012.** El esquema exige portada para publicar y cuelga el error de
+ *    `coverImageId`, que aquí es un `<input hidden>`. Sin un sitio donde
+ *    pintarlo, el botón "Crear proyecto" no hacía nada visible. Ahora el
+ *    mensaje aparece dentro del selector de portada Y además se anuncia con un
+ *    toast desde `avisarDeErrores`.
+ *  - **La galería** ya viajaba en el estado y ya se guardaba en transacción,
+ *    pero no había forma de editarla. `GaleriaDeProyecto` cubre agregar,
+ *    quitar, reordenar, y el `alt` y el pie de foto de cada imagen.
+ */
 
 type Entrada = z.input<typeof projectSchema>;
 type Salida = z.output<typeof projectSchema>;
@@ -37,7 +61,7 @@ export type ProyectoEditable = {
   tags: string[];
   cover: ImagenActual;
   og: ImagenActual;
-  galeria: { mediaId: string; url: string; alt: string | null; caption: string | null }[];
+  galeria: ImagenDeGaleria[];
 } | null;
 
 function valoresIniciales(proyecto: ProyectoEditable): Entrada {
@@ -59,28 +83,42 @@ function valoresIniciales(proyecto: ProyectoEditable): Entrada {
     seoDescription: proyecto?.seoDescription ?? '',
     isFeatured: proyecto?.isFeatured ?? false,
     isPublished: proyecto?.isPublished ?? false,
-    images:
-      proyecto?.galeria.map((imagen) => ({
-        mediaId: imagen.mediaId,
-        altOverride: '',
-        caption: imagen.caption ?? '',
-        isVisible: true,
-      })) ?? [],
+    images: aValorDelEsquema(proyecto?.galeria ?? []),
     tags: proyecto?.tags ?? [],
   };
 }
 
-export function ProjectForm({ proyecto }: { proyecto: ProyectoEditable }) {
+/** La galería del formulario, en la forma exacta que espera `projectSchema`. */
+function aValorDelEsquema(galeria: ImagenDeGaleria[]): Entrada['images'] {
+  return galeria.map((imagen) => ({
+    mediaId: imagen.mediaId,
+    altOverride: imagen.altOverride,
+    caption: imagen.caption,
+    isVisible: imagen.isVisible,
+  }));
+}
+
+export function ProjectForm({
+  proyecto,
+  biblioteca = [],
+}: {
+  proyecto: ProyectoEditable;
+  /** Imágenes ya subidas, para reutilizarlas en la galería sin volver a cargarlas. */
+  biblioteca?: MedioDeBiblioteca[];
+}) {
   const router = useRouter();
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
   const [portada, setPortada] = useState<ImagenActual>(proyecto?.cover ?? null);
   const [og, setOg] = useState<ImagenActual>(proyecto?.og ?? null);
+  const [galeria, setGaleria] = useState<ImagenDeGaleria[]>(proyecto?.galeria ?? []);
 
   const {
     register,
     handleSubmit,
     setValue,
     setError,
+    clearErrors,
     getValues,
     formState: { errors },
   } = useForm<Entrada, unknown, Salida>({
@@ -109,7 +147,13 @@ export function ProjectForm({ proyecto }: { proyecto: ProyectoEditable }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(enviar)} className="flex flex-col gap-6" noValidate>
+    <form
+      // El segundo argumento es la red que faltaba (QA-012): cuando la
+      // validación del cliente corta el envío, alguien tiene que decirlo.
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-6"
+      noValidate
+    >
       <Fieldset titulo="Identidad">
         <CampoTexto
           id="title"
@@ -228,11 +272,16 @@ export function ProjectForm({ proyecto }: { proyecto: ProyectoEditable }) {
       >
         <SelectorDeImagen
           etiqueta="Portada"
+          ayuda="Se usa en la tarjeta del listado y en la cabecera del detalle. Es obligatoria para publicar."
           folder="projects"
           imagenActual={portada}
+          error={errors.coverImageId?.message ?? null}
           onCambio={(mediaId, nueva) => {
             setPortada(nueva);
             setValue('coverImageId', mediaId ?? '', { shouldDirty: true });
+            // Elegir portada resuelve el error de "publicado sin portada": el
+            // mensaje tiene que desaparecer en ese mismo instante.
+            if (mediaId) clearErrors('coverImageId');
           }}
         />
         <input type="hidden" {...register('coverImageId')} />
@@ -241,12 +290,28 @@ export function ProjectForm({ proyecto }: { proyecto: ProyectoEditable }) {
           etiqueta="Imagen para compartir (og:image, opcional)"
           folder="seo"
           imagenActual={og}
+          error={errors.ogImageId?.message ?? null}
           onCambio={(mediaId, nueva) => {
             setOg(nueva);
             setValue('ogImageId', mediaId ?? '', { shouldDirty: true });
+            if (mediaId) clearErrors('ogImageId');
           }}
         />
         <input type="hidden" {...register('ogImageId')} />
+      </Fieldset>
+
+      <Fieldset
+        titulo="Galería"
+        descripcion="Capturas del proyecto para la página de detalle. Se muestran en este orden, con su texto alternativo y su pie de foto."
+      >
+        <GaleriaDeProyecto
+          valor={galeria}
+          biblioteca={biblioteca}
+          onCambio={(nueva) => {
+            setGaleria(nueva);
+            setValue('images', aValorDelEsquema(nueva), { shouldDirty: true });
+          }}
+        />
       </Fieldset>
 
       <Fieldset titulo="SEO y publicación">

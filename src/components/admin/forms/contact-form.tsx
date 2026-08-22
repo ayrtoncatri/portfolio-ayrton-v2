@@ -8,6 +8,7 @@ import { guardarContacto } from '@/server/actions/contact';
 import type { ContactoParaPanel } from '@/server/queries/contact';
 import { Boton } from '../boton';
 import { CampoArea, CampoCheckbox, CampoSelect, CampoTexto, Fieldset } from '../campos';
+import { useAvisoDeErrores } from '../errores-de-formulario';
 import { useAccion } from '../usar-accion';
 
 type Entrada = z.input<typeof contactSchema>;
@@ -45,6 +46,7 @@ function valoresIniciales(contacto: ContactoParaPanel): Entrada {
 
 export function ContactForm({ contacto }: { contacto: ContactoParaPanel }) {
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
 
   const {
     register,
@@ -69,7 +71,11 @@ export function ContactForm({ contacto }: { contacto: ContactoParaPanel }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(enviar)} className="flex flex-col gap-6" noValidate>
+    <form
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-6"
+      noValidate
+    >
       <Fieldset titulo="Encabezado">
         <CampoTexto
           id="contact-heading"
@@ -156,7 +162,7 @@ export function ContactForm({ contacto }: { contacto: ContactoParaPanel }) {
         {redes.fields.map((campo, indice) => (
           <div
             key={campo.id}
-            className="flex flex-col gap-3 rounded-md border border-white/10 p-3"
+            className="flex flex-col gap-3 rounded-md border border-edge p-3"
           >
             <CampoSelect
               id={`social-platform-${indice}`}
