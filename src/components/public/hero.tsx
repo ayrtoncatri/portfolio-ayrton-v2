@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import type { HeroPublico } from '@/server/queries/hero';
+import { urlDeMedioOptimizada } from '@/lib/media-url';
 import { cn } from '@/lib/utils';
 import { EnlaceAccion } from './enlace-accion';
 import { Reveal } from './reveal';
@@ -39,8 +40,11 @@ export function Hero({ hero }: { hero: NonNullable<HeroPublico> }) {
     >
       {fondo ? (
         <div className="absolute inset-0 -z-10">
+          {/* El original en Cloudinary es un PNG de 2,2 MB. Pedirlo ya
+              convertido y acotado evita que el optimizador de Next cargue ese
+              peso antes de poder servir nada (QA-006: LCP de 4,3 s). */}
           <Image
-            src={fondo.url}
+            src={urlDeMedioOptimizada(fondo.url)}
             alt=""
             aria-hidden="true"
             fill

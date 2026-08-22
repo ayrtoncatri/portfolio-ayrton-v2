@@ -52,7 +52,11 @@ export function TarjetaDeProyecto({
           <div className="flex items-center gap-3 font-sans text-xs tracking-[0.16em] uppercase text-faint">
             <span>{proyecto.year}</span>
             <span aria-hidden="true" className="h-px w-4 bg-edge-strong" />
-            <span className="truncate">{proyecto.category}</span>
+            {/* `min-w-0` es obligatorio: sin el, un hijo flex no baja de su ancho
+                de contenido y `truncate` no puede recortar, asi que la categoria
+                empuja la tarjeta y desborda la pagina en pantallas angostas
+                (QA-015: scroll horizontal en todos los moviles de 320-479 px). */}
+            <span className="min-w-0 truncate">{proyecto.category}</span>
           </div>
 
           <h3 className="font-display text-h3 font-semibold text-parchment transition-colors group-hover:text-ice-bright text-balance">

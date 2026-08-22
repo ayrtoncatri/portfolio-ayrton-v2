@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { ALLOWED_DOCUMENT_MIME_TYPES, MAX_DOCUMENT_BYTES } from '@/lib/constants';
 import { reemplazarCv } from '@/server/actions/media';
+import { Alert } from '@/components/ui/alert';
 import { Boton } from './boton';
 import { useAccion } from './usar-accion';
 
@@ -67,29 +68,30 @@ export function SelectorDeCv({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-4">
+    <div className="flex flex-col gap-3 rounded-md border border-edge bg-surface p-4">
       {cvActual ? (
-        <p className="text-sm text-parchment/80">
+        <p className="text-sm text-parchment-dim">
           CV vigente:{' '}
           <a
             href="/api/cv"
-            className="text-ice underline"
+            className="rounded-sm text-ice-bright underline decoration-ice/40 underline-offset-4 hover:decoration-ice-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-bright"
             target="_blank"
             rel="noreferrer"
           >
             descargar
+            <span className="sr-only"> (se abre en una pestaña nueva)</span>
           </a>
           {actualizadoEn ? (
-            <span className="text-parchment/50">
+            <span className="text-faint">
               {' '}
               · actualizado el {new Date(actualizadoEn).toLocaleDateString('es-CL')}
             </span>
           ) : null}
         </p>
       ) : (
-        <p className="text-sm text-amber-200">
-          Todavía no hay CV cargado: /api/cv devuelve 404.
-        </p>
+        <Alert variant="warning" title="Todavía no hay CV cargado">
+          El botón de descarga del hero y del pie apunta a /api/cv, que hoy devuelve 404.
+        </Alert>
       )}
 
       <input
@@ -97,18 +99,18 @@ export function SelectorDeCv({
         type="file"
         accept="application/pdf"
         onChange={(evento) => elegir(evento.target.files?.[0] ?? null)}
-        className="text-xs file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-parchment"
+        className="w-full rounded-md border border-edge-strong bg-raised px-3 py-1.5 text-xs text-parchment file:mr-3 file:cursor-pointer file:rounded-sm file:border-0 file:bg-edge file:px-3 file:py-1 file:font-sans file:text-xs file:font-medium file:text-parchment"
         aria-label="Elegir el PDF del CV"
       />
 
       {archivo ? (
-        <p className="text-xs text-parchment/60">
+        <p className="text-xs text-muted">
           Se subirá: {archivo.name} ({Math.round(archivo.size / 1024)} KB)
         </p>
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-xs text-red-300">
+        <p role="alert" className="text-xs font-medium text-rust">
           {error}
         </p>
       ) : null}

@@ -1,6 +1,10 @@
+import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
 import { ProjectList } from '@/components/admin/forms/project-list';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { getProyectosParaPanel } from '@/server/queries/projects';
 
 export const dynamic = 'force-dynamic';
@@ -10,25 +14,48 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/**
+ * Colección de proyectos (brief §5).
+ *
+ * Igual que en Experiencia, la acción principal pasa por la primitiva `Button`:
+ * el `text-boreal` inexistente de QA-016 vivía aquí y dejaba el botón en
+ * 1,94:1. Ahora es `night` sobre `ice` = 7,44:1.
+ */
 export default async function AdminProyectosPage() {
   const proyectos = await getProyectosParaPanel();
+  const publicadosSinPortada = proyectos.filter(
+    (proyecto) => proyecto.isPublished && proyecto.coverImageId === null
+  ).length;
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Proyectos</h1>
-          <p className="text-sm text-parchment/60">
-            Lista ordenable. Los destacados aparecen ademas en la portada.
-          </p>
-        </div>
-        <Link
-          href="/admin/proyectos/nuevo"
-          className="rounded-md bg-ice px-4 py-2 text-sm font-medium text-boreal hover:bg-ice/85"
+    <ContenedorDePagina ancho="lista">
+      <CabeceraDePagina
+        titulo="Proyectos"
+        descripcion="El orden de esta lista es el de /proyectos. Los destacados aparecen además en la portada del sitio."
+        acciones={
+          <Button asChild>
+            <Link href="/admin/proyectos/nuevo">
+              <Plus aria-hidden="true" />
+              Nuevo proyecto
+            </Link>
+          </Button>
+        }
+      />
+
+      {publicadosSinPortada > 0 ? (
+        <Alert
+          variant="warning"
+          title={
+            publicadosSinPortada === 1
+              ? 'Hay 1 proyecto publicado sin portada'
+              : `Hay ${publicadosSinPortada} proyectos publicados sin portada`
+          }
         >
-          Nuevo proyecto
-        </Link>
-      </header>
+          El sitio los muestra con una placa tipográfica en lugar de una imagen. Al
+          editarlos tendrás que subir una portada antes de volver a guardarlos como
+          publicados.
+        </Alert>
+      ) : null}
 
       <ProjectList
         proyectos={proyectos.map((proyecto) => ({
@@ -37,9 +64,10 @@ export default async function AdminProyectosPage() {
           slug: proyecto.slug,
           year: proyecto.year,
           isPublished: proyecto.isPublished,
+          isFeatured: proyecto.isFeatured,
           tienePortada: proyecto.coverImageId !== null,
         }))}
       />
-    </div>
+    </ContenedorDePagina>
   );
 }

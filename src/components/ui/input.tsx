@@ -13,10 +13,20 @@ import { cn } from '@/lib/utils';
  * identificable sin depender del color de relleno. El estado de error se marca
  * con `aria-invalid` y el selector `aria-[invalid=true]` pinta el borde: el
  * atributo es la fuente de verdad, no una clase suelta que se pueda olvidar.
+ *
+ * QA-018. Dos clases de esta cadena bajaban del umbral y se corrigieron con
+ * ratios recalculados sobre los tokens exactos:
+ *
+ *  - `placeholder:text-faint/70` componía #697587 sobre `raised` → **3,33:1**,
+ *    por debajo del 4,5:1 de WCAG 1.4.3. Ahora es `faint` puro → **5,32:1**.
+ *  - `hover:border-edge-strong/80` componía #4D5B70 → **2,42:1** sobre
+ *    `surface`: pasar el ratón EMPEORABA el borde respecto del reposo. Ahora
+ *    `hover:border-faint` → **5,70:1** sobre `surface` y **5,32:1** sobre
+ *    `raised`, así que el hover refuerza en vez de degradar.
  */
 
 export const CLASES_DE_CONTROL =
-  'w-full rounded-md border border-edge-strong bg-raised px-3 text-sm text-parchment transition-colors placeholder:text-faint/70 hover:border-edge-strong/80 focus:border-ice focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ice-bright disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-rust aria-[invalid=true]:focus:border-rust';
+  'w-full rounded-md border border-edge-strong bg-raised px-3 text-sm text-parchment transition-colors placeholder:text-faint hover:border-faint focus:border-ice focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ice-bright disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-rust aria-[invalid=true]:focus:border-rust';
 
 export function Input({
   className,

@@ -1,10 +1,25 @@
 'use client';
 
+import { Mail } from 'lucide-react';
 import { archivarMensaje, marcarMensajeComoLeido } from '@/server/actions/contact';
-import { Boton } from '../boton';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { cn } from '@/lib/utils';
 import { useAccion } from '../usar-accion';
 
-/** Bandeja de entrada de solo lectura del panel (ADR-001, supuesto S-6). */
+/**
+ * Bandeja de entrada de solo lectura del panel (ADR-001, supuesto S-6).
+ *
+ * QA-017: la fecha y el asunto usaban `parchment/50` y `parchment/80`, que
+ * componen 4,27:1 y no llegan al 4,5:1 de AA. Ahora salen de los tokens
+ * (`faint` = 5,70:1 sobre `surface`, `muted` = 7,97:1), que además es la regla
+ * que el propio `globals.css` declara: ningún componente compone colores a mano.
+ *
+ * El estado de "no leído" no se confía solo al color del borde: lleva su
+ * distintivo con texto (WCAG 1.4.1).
+ */
 
 export type MensajeEnPanel = {
   id: string;
@@ -24,9 +39,11 @@ export function MessageList({ mensajes }: { mensajes: MensajeEnPanel[] }) {
 
   if (mensajes.length === 0) {
     return (
-      <p className="rounded-md border border-dashed border-white/15 px-4 py-8 text-center text-sm text-parchment/50">
-        Todavía no hay mensajes.
-      </p>
+      <EmptyState
+        icono={Mail}
+        titulo="Todavía no hay mensajes"
+        descripcion="Aquí aparecen los mensajes que envía el formulario de /contacto. También llegan por correo, si Resend está configurado."
+      />
     );
   }
 
@@ -35,57 +52,62 @@ export function MessageList({ mensajes }: { mensajes: MensajeEnPanel[] }) {
       {mensajes.map((mensaje) => (
         <li
           key={mensaje.id}
-          className={`flex flex-col gap-2 rounded-md border p-4 ${
-            mensaje.isRead ? 'border-white/10 bg-white/[0.02]' : 'border-ice/40 bg-ice/5'
-          }`}
+          className={cn(
+            'flex flex-col gap-2 rounded-md border p-4',
+            mensaje.isRead ? 'border-edge bg-surface' : 'border-ice/40 bg-ice/[0.06]'
+          )}
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-medium">
-              {mensaje.name}{' '}
-              <a href={`mailto:${mensaje.email}`} className="text-ice underline">
+            <p className="flex flex-wrap items-center gap-2 font-sans text-sm font-medium text-parchment">
+              {mensaje.name}
+              <a
+                href={`mailto:${mensaje.email}`}
+                className="rounded-sm text-ice-bright underline decoration-ice/40 underline-offset-4 hover:decoration-ice-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-bright"
+              >
                 {mensaje.email}
               </a>
+              {mensaje.isRead ? null : <Badge variant="accent">Sin leer</Badge>}
             </p>
-            <time className="text-xs text-parchment/50" dateTime={mensaje.createdAt}>
+            <time className="font-sans text-xs text-faint" dateTime={mensaje.createdAt}>
               {new Date(mensaje.createdAt).toLocaleString('es-CL')}
             </time>
           </div>
 
           {mensaje.subject ? (
-            <p className="text-sm text-parchment/80">Asunto: {mensaje.subject}</p>
+            <p className="text-sm text-muted">Asunto: {mensaje.subject}</p>
           ) : null}
 
-          <p className="text-sm whitespace-pre-wrap text-parchment/90">
+          <p className="text-sm leading-relaxed whitespace-pre-wrap text-parchment-dim">
             {mensaje.message}
           </p>
 
           {mensaje.wasEmailSent === false ? (
-            <p className="rounded border border-amber-400/40 bg-amber-500/10 px-2 py-1 text-xs text-amber-100">
-              El correo de aviso no se pudo enviar: {mensaje.emailError ?? 'sin detalle'}.
-              El mensaje sí quedó guardado.
-            </p>
+            <Alert variant="warning" title="El correo de aviso no se pudo enviar">
+              {mensaje.emailError ?? 'Sin detalle del proveedor.'} El mensaje sí quedó
+              guardado aquí.
+            </Alert>
           ) : null}
 
-          <div className="flex flex-wrap gap-2">
-            <Boton
-              variante="secundario"
-              className="px-3 py-1.5 text-xs"
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button
+              variant="secondary"
+              size="sm"
               cargando={pendiente}
               onClick={() =>
                 ejecutar(() => marcarMensajeComoLeido(mensaje.id, !mensaje.isRead))
               }
             >
               {mensaje.isRead ? 'Marcar como no leído' : 'Marcar como leído'}
-            </Boton>
+            </Button>
 
-            <Boton
-              variante="secundario"
-              className="px-3 py-1.5 text-xs"
+            <Button
+              variant="outline"
+              size="sm"
               cargando={pendiente}
               onClick={() => ejecutar(() => archivarMensaje(mensaje.id))}
             >
               Archivar
-            </Boton>
+            </Button>
           </div>
         </li>
       ))}

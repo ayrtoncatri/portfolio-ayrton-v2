@@ -6,8 +6,9 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { loginSchema } from '@/lib/schemas/admin-user';
 import { iniciarSesion } from '@/server/actions/auth';
-import { Boton } from '../boton';
+import { Button } from '@/components/ui/button';
 import { CampoTexto } from '../campos';
+import { useAvisoDeErrores } from '../errores-de-formulario';
 import { useAccion } from '../usar-accion';
 
 /**
@@ -23,6 +24,7 @@ type Salida = z.output<typeof loginSchema>;
 export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   const router = useRouter();
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
 
   const {
     register,
@@ -52,7 +54,11 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(enviar)} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <CampoTexto
         id="email"
         etiqueta="Correo"
@@ -73,9 +79,14 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
         {...register('password')}
       />
 
-      <Boton type="submit" cargando={pendiente}>
+      <Button
+        type="submit"
+        className="mt-1 w-full"
+        cargando={pendiente}
+        textoDeCarga="Entrando…"
+      >
         Entrar
-      </Boton>
+      </Button>
     </form>
   );
 }

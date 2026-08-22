@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ProjectForm } from '@/components/admin/forms/project-form';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
+import { getMedios } from '@/server/queries/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,17 +10,27 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function NuevoProyectoPage() {
-  return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <Link href="/admin/proyectos" className="text-xs text-ice underline">
-          ← Volver a proyectos
-        </Link>
-        <h1 className="text-2xl font-semibold">Nuevo proyecto</h1>
-      </header>
+export default async function NuevoProyectoPage() {
+  // La biblioteca alimenta el selector "Elegir de la biblioteca" de la galería:
+  // reutilizar una imagen ya subida no debería obligar a volver a cargarla.
+  const medios = await getMedios({ kind: 'IMAGE', limite: 60 });
 
-      <ProjectForm proyecto={null} />
-    </div>
+  return (
+    <ContenedorDePagina>
+      <CabeceraDePagina
+        titulo="Nuevo proyecto"
+        descripcion="Se agrega al final de la lista. Para publicarlo hace falta una imagen de portada."
+        volver={{ href: '/admin/proyectos', texto: 'Volver a Proyectos' }}
+      />
+
+      <ProjectForm
+        proyecto={null}
+        biblioteca={medios.map((medio) => ({
+          id: medio.id,
+          url: medio.url,
+          alt: medio.alt,
+        }))}
+      />
+    </ContenedorDePagina>
   );
 }

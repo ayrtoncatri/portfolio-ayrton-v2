@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ExperienceForm } from '@/components/admin/forms/experience-form';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
+import { Badge } from '@/components/ui/badge';
 import { getExperienciaPorId } from '@/server/queries/experience';
 
 export const dynamic = 'force-dynamic';
@@ -28,15 +29,23 @@ export default async function EditarExperienciaPage({
   if (!experiencia) notFound();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <Link href="/admin/experiencia" className="text-xs text-ice underline">
-          ← Volver a experiencia
-        </Link>
-        <h1 className="text-2xl font-semibold">
-          {experiencia.role} · {experiencia.company}
-        </h1>
-      </header>
+    <ContenedorDePagina>
+      <CabeceraDePagina
+        titulo={`${experiencia.role} · ${experiencia.company}`}
+        descripcion={experiencia.periodLabel}
+        volver={{ href: '/admin/experiencia', texto: 'Volver a Experiencia' }}
+        acciones={
+          experiencia.isPublished ? (
+            <Badge variant="success" conPunto>
+              Publicada
+            </Badge>
+          ) : (
+            <Badge variant="warning" conPunto>
+              Sin publicar
+            </Badge>
+          )
+        }
+      />
 
       <ExperienceForm
         experiencia={{
@@ -70,6 +79,6 @@ export default async function EditarExperienciaPage({
             : null,
         }}
       />
-    </div>
+    </ContenedorDePagina>
   );
 }

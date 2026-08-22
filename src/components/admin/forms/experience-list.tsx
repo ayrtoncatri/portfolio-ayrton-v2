@@ -1,19 +1,25 @@
 'use client';
 
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
-import { Boton } from '../boton';
-import { ListaOrdenable } from '../lista-ordenable';
-import { useAccion } from '../usar-accion';
 import {
   alternarPublicacionDeExperiencia,
   eliminarExperiencia,
   reordenarExperiencias,
 } from '@/server/actions/experience';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { ListaOrdenable } from '../lista-ordenable';
+import { useAccion } from '../usar-accion';
 
 /**
  * Lista de experiencias del panel: reordenar, publicar/despublicar y eliminar.
  * El reordenamiento envia el array COMPLETO de ids y el servidor lo reescribe
  * en una sola transaccion (docs/data-model.md §6).
+ *
+ * Los tres controles de cada fila pasan por la primitiva `Button`, incluido el
+ * enlace de edición (`asChild`): así comparten altura, radio, foco visible y
+ * contraste con el resto del panel sin escribir una sola clase de color.
  */
 
 export type ExperienciaEnLista = {
@@ -22,6 +28,8 @@ export type ExperienciaEnLista = {
   role: string;
   periodLabel: string;
   isPublished: boolean;
+  isCurrent: boolean;
+  logros: number;
 };
 
 export function ExperienceList({ experiencias }: { experiencias: ExperienciaEnLista[] }) {
@@ -29,25 +37,37 @@ export function ExperienceList({ experiencias }: { experiencias: ExperienciaEnLi
 
   return (
     <ListaOrdenable
-      vacio="Todavía no hay experiencias. Crea la primera."
+      nombreDeElemento="experiencia"
+      vacio="Todavía no hay experiencias"
+      vacioDescripcion="Aquí va tu trayectoria: empresa, cargo, fechas y logros de impacto. La primera que crees será la que abra la sección en el sitio."
+      vacioAccion={
+        <Button asChild>
+          <Link href="/admin/experiencia/nueva">
+            <Plus aria-hidden="true" />
+            Nueva experiencia
+          </Link>
+        </Button>
+      }
       guardarOrden={(ids) => reordenarExperiencias({ ids })}
       elementos={experiencias.map((experiencia) => ({
         id: experiencia.id,
         titulo: `${experiencia.role} · ${experiencia.company}`,
-        detalle: experiencia.periodLabel,
+        detalle: `${experiencia.periodLabel} · ${
+          experiencia.logros === 1 ? '1 logro' : `${experiencia.logros} logros`
+        }`,
         despublicado: !experiencia.isPublished,
+        distintivos: experiencia.isCurrent ? (
+          <Badge variant="accent">Actual</Badge>
+        ) : null,
         acciones: (
           <div className="flex flex-wrap gap-1">
-            <Link
-              href={`/admin/experiencia/${experiencia.id}`}
-              className="rounded-md border border-white/20 px-3 py-1.5 text-xs hover:bg-white/10"
-            >
-              Editar
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/admin/experiencia/${experiencia.id}`}>Editar</Link>
+            </Button>
 
-            <Boton
-              variante="secundario"
-              className="px-3 py-1.5 text-xs"
+            <Button
+              variant="secondary"
+              size="sm"
               cargando={pendiente}
               onClick={() =>
                 ejecutar(() =>
@@ -59,11 +79,11 @@ export function ExperienceList({ experiencias }: { experiencias: ExperienciaEnLi
               }
             >
               {experiencia.isPublished ? 'Despublicar' : 'Publicar'}
-            </Boton>
+            </Button>
 
-            <Boton
-              variante="peligro"
-              className="px-3 py-1.5 text-xs"
+            <Button
+              variant="destructive-outline"
+              size="sm"
               cargando={pendiente}
               onClick={() => {
                 const confirmado = window.confirm(
@@ -74,7 +94,7 @@ export function ExperienceList({ experiencias }: { experiencias: ExperienciaEnLi
               }}
             >
               Eliminar
-            </Boton>
+            </Button>
           </div>
         ),
       }))}

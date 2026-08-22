@@ -1,11 +1,13 @@
 'use client';
 
+import { ImageOff } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import type { MediaFolder } from '@/lib/constants';
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_IMAGE_BYTES } from '@/lib/constants';
+import { cn } from '@/lib/utils';
 import { subirMedio } from '@/server/actions/media';
-import { Boton } from './boton';
 import { CampoTexto } from './campos';
 import { useAccion } from './usar-accion';
 
@@ -17,6 +19,12 @@ import { useAccion } from './usar-accion';
  * formulario padre lo guarde con el resto de los campos. Quitar la imagen aqui
  * NO borra el archivo: solo desasocia. El borrado real vive en /admin/medios,
  * donde antes se muestra cuantas entidades lo usan.
+ *
+ * `error` existe por QA-012. El id de la imagen viaja en un `<input hidden>`,
+ * asi que un error de validacion sobre ese campo no tenia donde pintarse y el
+ * formulario fallaba en silencio. Ahora el mensaje se muestra AQUI, junto al
+ * control que hay que corregir, y con `role="alert"` para que un lector de
+ * pantalla lo anuncie sin esperar a que el foco pase por encima.
  */
 
 export type ImagenActual = {
@@ -33,6 +41,8 @@ type Props = {
   folder: MediaFolder;
   imagenActual: ImagenActual;
   onCambio: (mediaId: string | null, imagen: ImagenActual) => void;
+  /** Mensaje de validación del formulario padre (por ejemplo, portada obligatoria). */
+  error?: string | null;
 };
 
 const ACEPTADOS = ALLOWED_IMAGE_MIME_TYPES.join(',');
@@ -43,6 +53,7 @@ export function SelectorDeImagen({
   folder,
   imagenActual,
   onCambio,
+  error: errorExterno = null,
 }: Props) {
   const { pendiente, ejecutar } = useAccion();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -61,6 +72,8 @@ export function SelectorDeImagen({
 
   const archivo = seleccion?.archivo ?? null;
   const previa = seleccion?.previa ?? null;
+  const mensajeDeError = error ?? errorExterno;
+  const idDelControl = `imagen-${folder}-${etiqueta.replace(/\s+/g, '-').toLowerCase()}`;
 
   // Solo limpieza al desmontar: sin `setState`, asi que no genera cascada.
   useEffect(() => {
@@ -135,12 +148,19 @@ export function SelectorDeImagen({
   const urlVisible = previa ?? imagenActual?.url ?? null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-4">
-      <p className="text-sm font-medium text-parchment/90">{etiqueta}</p>
-      {ayuda ? <p className="text-xs text-parchment/50">{ayuda}</p> : null}
+    <div
+      className={cn(
+        'flex flex-col gap-3 rounded-md border bg-surface p-4',
+        // El borde también cambia: el color del texto no puede ser el único
+        // portador del estado de error (WCAG 1.4.1).
+        mensajeDeError ? 'border-rust' : 'border-edge'
+      )}
+    >
+      <p className="font-sans text-sm font-medium text-parchment">{etiqueta}</p>
+      {ayuda ? <p className="text-xs leading-relaxed text-faint">{ayuda}</p> : null}
 
       {urlVisible ? (
-        <div className="relative h-40 w-full overflow-hidden rounded-md border border-white/10 bg-black/40">
+        <div className="relative h-40 w-full overflow-hidden rounded-sm border border-edge bg-raised">
           {/* `unoptimized` en la vista previa local: es un blob del navegador. */}
           <Image
             src={urlVisible}
@@ -152,7 +172,8 @@ export function SelectorDeImagen({
           />
         </div>
       ) : (
-        <p className="rounded-md border border-dashed border-white/15 px-3 py-6 text-center text-xs text-parchment/40">
+        <p className="flex items-center justify-center gap-2 rounded-sm border border-dashed border-edge-strong px-3 py-6 text-center text-xs text-muted">
+          <ImageOff aria-hidden="true" className="size-4 text-faint" />
           Todavía no hay imagen.
         </p>
       )}
@@ -162,7 +183,7 @@ export function SelectorDeImagen({
         type="file"
         accept={ACEPTADOS}
         onChange={(evento) => elegir(evento.target.files?.[0] ?? null)}
-        className="text-xs file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-parchment"
+        className="w-full rounded-md border border-edge-strong bg-raised px-3 py-1.5 text-xs text-parchment file:mr-3 file:cursor-pointer file:rounded-sm file:border-0 file:bg-edge file:px-3 file:py-1 file:font-sans file:text-xs file:font-medium file:text-parchment"
         aria-label={`Elegir archivo para ${etiqueta}`}
       />
 
@@ -178,12 +199,12 @@ export function SelectorDeImagen({
           />
 
           {imagenActual ? (
-            <label className="flex items-start gap-2 text-xs text-parchment/70">
+            <label className="flex items-start gap-2.5 text-xs leading-relaxed text-muted">
               <input
                 type="checkbox"
                 checked={reemplazar}
                 onChange={(evento) => setReemplazar(evento.target.checked)}
-                className="mt-0.5 size-4 accent-[var(--color-ice)]"
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-[var(--color-ice)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-bright"
               />
               Reemplazar el archivo actual (se borra del almacenamiento para no dejar
               huérfanos).
@@ -192,21 +213,25 @@ export function SelectorDeImagen({
         </>
       ) : null}
 
-      {error ? (
-        <p role="alert" className="text-xs text-red-300">
-          {error}
+      {mensajeDeError ? (
+        <p
+          id={`${idDelControl}-error`}
+          role="alert"
+          className="text-xs font-medium text-rust"
+        >
+          {mensajeDeError}
         </p>
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Boton onClick={subir} cargando={pendiente} disabled={!archivo}>
+        <Button onClick={subir} cargando={pendiente} disabled={!archivo}>
           {imagenActual && reemplazar ? 'Reemplazar imagen' : 'Subir imagen'}
-        </Boton>
+        </Button>
 
         {imagenActual ? (
-          <Boton variante="secundario" onClick={() => onCambio(null, null)}>
+          <Button variant="outline" onClick={() => onCambio(null, null)}>
             Quitar del contenido
-          </Boton>
+          </Button>
         ) : null}
       </div>
     </div>
