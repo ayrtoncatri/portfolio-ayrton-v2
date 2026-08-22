@@ -1,0 +1,29 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens base de la direccion "nordico serio" (PROJECT_BRIEF §1).
+ * El diseno definitivo lo entrega `ui-designer` en la Fase 3; aqui solo quedan
+ * los valores minimos para que el esqueleto sea legible y cumpla contraste AA.
+ */
+@theme {
+  --color-boreal: #0b1220;
+  --color-carbon: #111827;
+  --color-ice: #7fa8c9;
+  --color-parchment: #e8e2d5;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: var(--color-boreal);
+  color: var(--color-parchment);
+}
+
+/* Foco visible en todo el sitio: requisito de accesibilidad de §6 del brief. */
+:focus-visible {
+  outline: 2px solid var(--color-ice);
+  outline-offset: 2px;
+}

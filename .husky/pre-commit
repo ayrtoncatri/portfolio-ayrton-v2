@@ -1,0 +1,4 @@
+# Hook de pre-commit: formato + lint + tipos.
+# Si algo falla, el commit se aborta. No hay `--no-verify` documentado a proposito.
+pnpm lint-staged
+pnpm typecheck
