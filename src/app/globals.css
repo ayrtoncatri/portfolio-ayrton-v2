@@ -1,0 +1,218 @@
+@import 'tailwindcss';
+
+/* =============================================================================
+ * Sistema de diseño — "nórdico serio" (PROJECT_BRIEF §1)
+ *
+ * Una sola fuente de verdad para color, tipografía, espacio y movimiento.
+ * Ningún componente escribe un hex a mano: todo pasa por estos tokens.
+ *
+ * Los ratios de contraste anotados están CALCULADOS sobre estos valores exactos
+ * (fórmula WCAG 2.1 de luminancia relativa), no estimados a ojo.
+ * ========================================================================== */
+
+@theme {
+  /* --- Superficies: azules pizarra y carbón, nunca negro puro ------------- */
+  --color-night: #0b1220; /* fondo base del sitio */
+  --color-carbon: #111827; /* superficie 1: cabeceras, footer */
+  --color-surface: #151e2e; /* superficie 2: tarjetas */
+  --color-raised: #1b2434; /* superficie 3: hover, campos de formulario */
+
+  /* --- Líneas ------------------------------------------------------------ */
+  --color-hairline: #1e2839; /* divisor casi invisible */
+  --color-edge: #2a3444; /* borde de tarjeta (decorativo) */
+  --color-edge-strong: #5b6a80; /* borde de CONTROL de formulario: 3,40:1 sobre
+                                 * `night` y 3,04:1 sobre `surface`, que es lo
+                                 * que exige WCAG 1.4.11 para identificar un
+                                 * componente de interfaz. */
+
+  /* --- Texto: hueso / pergamino ------------------------------------------ */
+  --color-parchment: #e8e2d5; /* principal   14,51:1 sobre night — AAA */
+  --color-parchment-dim: #cfc9bd; /* atenuado    11,36:1 sobre night — AAA */
+  --color-muted: #a9b4c4; /* secundario   8,93:1 sobre night — AAA */
+  --color-faint: #8b98aa; /* metadatos    6,39:1 sobre night — AA  */
+
+  /* --- Acento frío: hielo ------------------------------------------------ */
+  --color-ice: #7fa8c9; /*  7,44:1 sobre night — AAA */
+  --color-ice-bright: #9cc0dc; /*  9,80:1 sobre night — AAA */
+  --color-ice-soft: #a8cbe4; /* 10,99:1 sobre night — AAA */
+
+  /* --- Acentos de estado (fríos y apagados, sin neón) --------------------- */
+  --color-ember: #f3c77b; /* aviso   11,83:1 sobre night — AAA */
+  --color-moss: #8fd6b4; /* éxito   11,10:1 sobre night — AAA */
+  --color-rust: #f2a3a3; /* error    9,40:1 sobre night — AAA */
+
+  /* --- Tipografía --------------------------------------------------------
+   * Serif editorial para titulares, sans neutra para cuerpo e interfaz.
+   * Las familias reales las inyecta `next/font` como variables CSS. */
+  --font-display: var(--font-fraunces), ui-serif, Georgia, 'Times New Roman', serif;
+  --font-sans:
+    var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Liberation Mono', monospace;
+
+  /* --- Escala tipográfica fluida (mobile-first, sin media queries) --------
+   * Razón ~1,25 en móvil que se abre a ~1,33 en desktop. `clamp()` evita el
+   * salto brusco entre breakpoints. */
+  --text-eyebrow: 0.75rem;
+  --text-eyebrow--line-height: 1.2;
+  --text-eyebrow--letter-spacing: 0.22em;
+
+  --text-display: clamp(2.75rem, 1.6rem + 5.6vw, 5.5rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.03em;
+
+  --text-h1: clamp(2rem, 1.35rem + 3.1vw, 3.25rem);
+  --text-h1--line-height: 1.08;
+  --text-h1--letter-spacing: -0.02em;
+
+  --text-h2: clamp(1.5rem, 1.15rem + 1.7vw, 2.25rem);
+  --text-h2--line-height: 1.15;
+  --text-h2--letter-spacing: -0.015em;
+
+  --text-h3: clamp(1.125rem, 1.03rem + 0.45vw, 1.375rem);
+  --text-h3--line-height: 1.3;
+  --text-h3--letter-spacing: -0.01em;
+
+  --text-lead: clamp(1.05rem, 0.99rem + 0.3vw, 1.25rem);
+  --text-lead--line-height: 1.65;
+
+  /* --- Radios: casi rectos. Un estudio escandinavo no redondea. ---------- */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* --- Movimiento -------------------------------------------------------- */
+  --ease-nordic: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* =============================================================================
+ * Base
+ * ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Ancho máximo del contenido editorial. Un párrafo de más de ~72ch cansa. */
+  --measure: 68ch;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Compensa la cabecera fija al saltar a un ancla. */
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  background-color: var(--color-night);
+  color: var(--color-parchment);
+  font-family: var(--font-sans);
+  font-synthesis-weight: none;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: var(--color-ice);
+  color: var(--color-night);
+}
+
+/* Foco visible en TODO el sitio. Nunca se elimina, solo se estiliza. */
+:focus-visible {
+  outline: 2px solid var(--color-ice-bright);
+  outline-offset: 3px;
+  border-radius: var(--radius-xs);
+}
+
+/* =============================================================================
+ * Utilidades propias
+ * ========================================================================== */
+
+@utility container-page {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 80rem;
+  padding-inline: 1.25rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+
+  @media (width >= 64rem) {
+    padding-inline: 3rem;
+  }
+}
+
+/* Texto solo para lectores de pantalla (patrón estándar, sin `display:none`). */
+@utility sr-only-focusable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+
+  &:focus,
+  &:focus-visible {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    z-index: 100;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0.75rem 1.25rem;
+    overflow: visible;
+    clip-path: none;
+    background-color: var(--color-ice);
+    color: var(--color-night);
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+  }
+}
+
+/* =============================================================================
+ * Movimiento — `prefers-reduced-motion` sin excepciones
+ *
+ * Framer Motion se desactiva desde JS (ver `src/components/public/reveal.tsx`),
+ * pero esta regla es la red de seguridad para cualquier animación CSS que se
+ * cuele: transiciones, `scroll-behavior` y `@keyframes` incluidos.
+ * ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Animaciones del panel (Radix Dialog). Deshabilitadas por la regla de arriba
+ * cuando el sistema pide movimiento reducido. */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}

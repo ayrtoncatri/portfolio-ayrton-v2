@@ -1,0 +1,507 @@
+// Esquema de datos del portfolio de Ayrton Catri.
+// Transcripcion de docs/data-model.md §4. Cualquier cambio debe reflejarse alli.
+//
+// Prisma 7 es "Rust-free": el generador es `prisma-client` (no `prisma-client-js`),
+// exige `output` explicito y el acceso a Postgres pasa por `@prisma/adapter-pg`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// Desviacion respecto de docs/data-model.md §4, impuesta por Prisma 7:
+// `url = env("DATABASE_URL")` ya NO se admite dentro del bloque `datasource`
+// (error P1012). La URL vive ahora en `prisma.config.ts` para los comandos de
+// migracion, y en el adaptador `@prisma/adapter-pg` para el cliente en runtime.
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────── Enums ───────────────────────────
+
+enum AdminRole {
+  OWNER
+  EDITOR
+}
+
+enum MediaKind {
+  IMAGE
+  DOCUMENT
+}
+
+enum StorageProvider {
+  LOCAL
+  VERCEL_BLOB
+  CLOUDINARY
+}
+
+enum CtaVariant {
+  PRIMARY
+  SECONDARY
+  GHOST
+}
+
+enum TagKind {
+  TECH
+  DOMAIN
+  ROLE
+}
+
+enum SocialPlatform {
+  LINKEDIN
+  GITHUB
+  EMAIL
+  WHATSAPP
+  X
+  INSTAGRAM
+  YOUTUBE
+  WEBSITE
+  OTHER
+}
+
+// ─────────────────────── Autenticacion ───────────────────────
+// Provider Credentials de Auth.js obliga a sesion JWT, por lo que NO existen
+// las tablas Account / Session / VerificationToken del adaptador (ADR R-2).
+
+model AdminUser {
+  id               String    @id @default(cuid())
+  email            String    @unique @db.VarChar(255)
+  passwordHash     String    @db.VarChar(255)
+  name             String    @db.VarChar(80)
+  role             AdminRole @default(OWNER)
+  isActive         Boolean   @default(true)
+  lastLoginAt      DateTime?
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  uploadedMedia     MediaAsset[]   @relation("MediaUploadedBy")
+  heroUpdates       HeroContent[]  @relation("HeroUpdatedBy")
+  aboutUpdates      AboutContent[] @relation("AboutUpdatedBy")
+  contactUpdates    ContactInfo[]  @relation("ContactUpdatedBy")
+  settingsUpdates   SiteSettings[] @relation("SettingsUpdatedBy")
+  experienceUpdates Experience[]   @relation("ExperienceUpdatedBy")
+  projectUpdates    Project[]      @relation("ProjectUpdatedBy")
+
+  @@index([isActive])
+}
+
+// ───────────────────────── Medios ────────────────────────────
+
+model MediaAsset {
+  id           String          @id @default(cuid())
+  kind         MediaKind       @default(IMAGE)
+  provider     StorageProvider
+  storageKey   String          @db.VarChar(512)
+  url          String          @db.VarChar(2048)
+  mimeType     String          @db.VarChar(120)
+  bytes        Int
+  width        Int?
+  height       Int?
+  blurDataUrl  String?         @db.Text
+  checksum     String?         @db.VarChar(64)
+  alt          String?         @db.VarChar(160)
+  title        String?         @db.VarChar(120)
+  folder       String          @default("general") @db.VarChar(40)
+  uploadedById String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  uploadedBy AdminUser? @relation("MediaUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  heroBackgrounds HeroContent[]  @relation("HeroBackground")
+  aboutPhotos     AboutContent[] @relation("AboutPhoto")
+  experienceLogos Experience[]   @relation("ExperienceLogo")
+  projectCovers   Project[]      @relation("ProjectCover")
+  projectOgImages Project[]      @relation("ProjectOgImage")
+  projectImages   ProjectImage[] @relation("ProjectImageMedia")
+  skillIcons      Skill[]        @relation("SkillIcon")
+  settingsOg      SiteSettings[] @relation("SettingsOgImage")
+  settingsFavicon SiteSettings[] @relation("SettingsFavicon")
+  settingsCv      SiteSettings[] @relation("SettingsCv")
+
+  @@unique([provider, storageKey])
+  @@index([kind, folder])
+  @@index([createdAt])
+}
+
+// ─────────────────────────── Hero ────────────────────────────
+
+model HeroContent {
+  id                String   @id @default("singleton")
+  eyebrow           String?  @db.VarChar(80)
+  title             String   @db.VarChar(60)
+  subtitle          String   @db.VarChar(120)
+  shortDescription  String   @db.Text
+  location          String   @db.VarChar(80)
+  backgroundImageId String?
+  overlayOpacity    Int      @default(60)
+  isPublished       Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+  updatedById       String?
+
+  backgroundImage MediaAsset? @relation("HeroBackground", fields: [backgroundImageId], references: [id], onDelete: SetNull)
+  updatedBy       AdminUser?  @relation("HeroUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  ctas            HeroCta[]
+}
+
+model HeroCta {
+  id            String     @id @default(cuid())
+  heroId        String
+  label         String     @db.VarChar(40)
+  href          String     @db.VarChar(500)
+  variant       CtaVariant @default(PRIMARY)
+  isDownload    Boolean    @default(false)
+  opensInNewTab Boolean    @default(false)
+  order         Int        @default(0)
+  isVisible     Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+
+  hero HeroContent @relation(fields: [heroId], references: [id], onDelete: Cascade)
+
+  @@index([heroId, order])
+}
+
+// ────────────────────────── Sobre Mi ─────────────────────────
+
+model AboutContent {
+  id                String   @id @default("singleton")
+  heading           String   @db.VarChar(120)
+  subheading        String?  @db.VarChar(200)
+  introMarkdown     String   @db.Text
+  valuePropTitle    String?  @db.VarChar(120)
+  valuePropMarkdown String?  @db.Text
+  photoId           String?
+  ctaLabel          String?  @db.VarChar(60)
+  ctaHref           String?  @db.VarChar(500)
+  isPublished       Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+  updatedById       String?
+
+  photo      MediaAsset?      @relation("AboutPhoto", fields: [photoId], references: [id], onDelete: SetNull)
+  updatedBy  AdminUser?       @relation("AboutUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  highlights AboutHighlight[]
+  education  EducationItem[]
+}
+
+model AboutHighlight {
+  id          String   @id @default(cuid())
+  aboutId     String
+  title       String   @db.VarChar(80)
+  description String?  @db.Text
+  iconKey     String?  @db.VarChar(40)
+  order       Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  about AboutContent @relation(fields: [aboutId], references: [id], onDelete: Cascade)
+
+  @@index([aboutId, order])
+}
+
+model EducationItem {
+  id          String   @id @default(cuid())
+  aboutId     String
+  institution String   @db.VarChar(120)
+  program     String   @db.VarChar(160)
+  startYear   Int?
+  endYear     Int?
+  status      String?  @db.VarChar(80)
+  detail      String?  @db.Text
+  order       Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  about AboutContent @relation(fields: [aboutId], references: [id], onDelete: Cascade)
+
+  @@index([aboutId, order])
+}
+
+// ──────────────────────── Experiencia ────────────────────────
+
+model Experience {
+  id             String    @id @default(cuid())
+  company        String    @db.VarChar(120)
+  role           String    @db.VarChar(160)
+  employmentType String?   @db.VarChar(60)
+  location       String    @db.VarChar(160)
+  startDate      DateTime  @db.Date
+  endDate        DateTime? @db.Date
+  isCurrent      Boolean   @default(false)
+  periodLabel    String    @db.VarChar(80)
+  summary        String    @db.Text
+  companyUrl     String?   @db.VarChar(500)
+  logoId         String?
+  order          Int       @default(0)
+  isPublished    Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  updatedById    String?
+
+  logo         MediaAsset?             @relation("ExperienceLogo", fields: [logoId], references: [id], onDelete: SetNull)
+  updatedBy    AdminUser?              @relation("ExperienceUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  achievements ExperienceAchievement[]
+  tags         ExperienceTag[]
+
+  @@unique([company, role, startDate])
+  @@index([isPublished, order])
+  @@index([startDate])
+}
+
+model ExperienceAchievement {
+  id           String   @id @default(cuid())
+  experienceId String
+  text         String   @db.Text
+  order        Int      @default(0)
+  isVisible    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId, order])
+}
+
+// ───────────────────────── Proyectos ─────────────────────────
+
+model Project {
+  id              String    @id @default(cuid())
+  title           String    @db.VarChar(140)
+  slug            String    @unique @db.VarChar(140)
+  category        String    @db.VarChar(80)
+  role            String    @db.VarChar(140)
+  client          String?   @db.VarChar(140)
+  year            Int
+  summary         String    @db.Text
+  description     String    @db.Text
+  contentMarkdown String    @default("") @db.Text
+  demoUrl         String?   @db.VarChar(500)
+  repoUrl         String?   @db.VarChar(500)
+  coverImageId    String?
+  ogImageId       String?
+  seoTitle        String?   @db.VarChar(70)
+  seoDescription  String?   @db.VarChar(160)
+  isFeatured      Boolean   @default(false)
+  isPublished     Boolean   @default(true)
+  order           Int       @default(0)
+  publishedAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  updatedById     String?
+
+  coverImage MediaAsset?    @relation("ProjectCover", fields: [coverImageId], references: [id], onDelete: SetNull)
+  ogImage    MediaAsset?    @relation("ProjectOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
+  updatedBy  AdminUser?     @relation("ProjectUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  images     ProjectImage[]
+  tags       ProjectTag[]
+
+  @@index([isPublished, order])
+  @@index([isFeatured, order])
+  @@index([year])
+}
+
+model ProjectImage {
+  id          String   @id @default(cuid())
+  projectId   String
+  mediaId     String
+  altOverride String?  @db.VarChar(160)
+  caption     String?  @db.VarChar(300)
+  order       Int      @default(0)
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  project Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  media   MediaAsset @relation("ProjectImageMedia", fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, mediaId])
+  @@index([projectId, order])
+}
+
+// ─────────────────────────── Tags ────────────────────────────
+
+model Tag {
+  id         String   @id @default(cuid())
+  name       String   @db.VarChar(60)
+  slug       String   @unique @db.VarChar(60)
+  kind       TagKind  @default(TECH)
+  colorToken String?  @db.VarChar(40)
+  createdAt  DateTime @default(now())
+
+  projects    ProjectTag[]
+  experiences ExperienceTag[]
+
+  @@index([kind])
+}
+
+model ProjectTag {
+  projectId String
+  tagId     String
+  order     Int    @default(0)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, tagId])
+  @@index([tagId])
+}
+
+model ExperienceTag {
+  experienceId String
+  tagId        String
+  order        Int    @default(0)
+
+  experience Experience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+  tag        Tag        @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([experienceId, tagId])
+  @@index([tagId])
+}
+
+// ─────────────────────────── Skills ──────────────────────────
+
+model SkillCategory {
+  id          String   @id @default(cuid())
+  name        String   @db.VarChar(120)
+  slug        String   @unique @db.VarChar(120)
+  description String?  @db.Text
+  iconKey     String?  @db.VarChar(40)
+  order       Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  skills Skill[]
+
+  @@index([isPublished, order])
+}
+
+model Skill {
+  id          String   @id @default(cuid())
+  categoryId  String
+  name        String   @db.VarChar(80)
+  level       Int?
+  iconKey     String?  @db.VarChar(40)
+  iconAssetId String?
+  order       Int      @default(0)
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category  SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  iconAsset MediaAsset?   @relation("SkillIcon", fields: [iconAssetId], references: [id], onDelete: SetNull)
+
+  @@unique([categoryId, name])
+  @@index([categoryId, order])
+}
+
+// ────────────────────────── Contacto ─────────────────────────
+
+model ContactInfo {
+  id                  String   @id @default("singleton")
+  heading             String   @default("Conversemos.") @db.VarChar(120)
+  intro               String?  @db.Text
+  email               String   @db.VarChar(255)
+  phone               String?  @db.VarChar(40)
+  showPhone           Boolean  @default(false)
+  location            String?  @db.VarChar(120)
+  availabilityMessage String?  @db.Text
+  isAvailable         Boolean  @default(true)
+  formEnabled         Boolean  @default(true)
+  formRecipientEmail  String?  @db.VarChar(255)
+  footerNote          String?  @db.Text
+  updatedAt           DateTime @updatedAt
+  updatedById         String?
+
+  updatedBy   AdminUser?       @relation("ContactUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  socialLinks SocialLink[]
+  messages    ContactMessage[]
+}
+
+model SocialLink {
+  id        String         @id @default(cuid())
+  contactId String
+  platform  SocialPlatform
+  label     String         @db.VarChar(60)
+  url       String         @db.VarChar(500)
+  handle    String?        @db.VarChar(80)
+  order     Int            @default(0)
+  isVisible Boolean        @default(true)
+  createdAt DateTime       @default(now())
+
+  contact ContactInfo @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, platform])
+  @@index([contactId, order])
+}
+
+model ContactMessage {
+  id         String   @id @default(cuid())
+  contactId  String?
+  name       String   @db.VarChar(120)
+  email      String   @db.VarChar(255)
+  subject    String?  @db.VarChar(160)
+  message    String   @db.Text
+  sourcePath String?  @db.VarChar(200)
+  ipHash     String?  @db.VarChar(64)
+  userAgent  String?  @db.VarChar(400)
+  isRead     Boolean  @default(false)
+  isArchived Boolean  @default(false)
+  // Trazabilidad del envio real por Resend (alcance ampliado por el dueno).
+  // `null` = todavia no se intento; false = fallo el envio pero el mensaje quedo guardado.
+  wasEmailSent Boolean?
+  emailError   String?  @db.VarChar(500)
+  createdAt  DateTime @default(now())
+
+  contact ContactInfo? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@index([isRead, createdAt])
+  @@index([createdAt])
+  @@index([ipHash, createdAt])
+}
+
+// ────────────────── Configuracion del sitio ──────────────────
+
+model SiteSettings {
+  id                 String    @id @default("singleton")
+  siteName           String    @default("Ayrton Catri Portfolio") @db.VarChar(120)
+  defaultTitle       String    @db.VarChar(70)
+  titleTemplate      String    @default("%s | Ayrton Catri") @db.VarChar(60)
+  defaultDescription String    @db.VarChar(160)
+  keywords           String[]
+  canonicalUrl       String    @db.VarChar(500)
+  locale             String    @default("es-CL") @db.VarChar(10)
+  ogImageId          String?
+  faviconId          String?
+  cvAssetId          String?
+  cvLabel            String    @default("Descargar CV") @db.VarChar(60)
+  cvUpdatedAt        DateTime?
+  themeColor         String    @default("#0B1220") @db.VarChar(7)
+  accentCool         String    @default("#7FA8C9") @db.VarChar(7)
+  accentWarm         String    @default("#E8E2D5") @db.VarChar(7)
+  analyticsProvider  String?   @db.VarChar(40)
+  analyticsId        String?   @db.VarChar(80)
+  maintenanceMode    Boolean   @default(false)
+  updatedAt          DateTime  @updatedAt
+  updatedById        String?
+
+  ogImage   MediaAsset? @relation("SettingsOgImage", fields: [ogImageId], references: [id], onDelete: SetNull)
+  favicon   MediaAsset? @relation("SettingsFavicon", fields: [faviconId], references: [id], onDelete: SetNull)
+  cvAsset   MediaAsset? @relation("SettingsCv", fields: [cvAssetId], references: [id], onDelete: SetNull)
+  updatedBy AdminUser?  @relation("SettingsUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  navLinks  NavLink[]
+}
+
+model NavLink {
+  id            String   @id @default(cuid())
+  settingsId    String
+  label         String   @db.VarChar(40)
+  href          String   @db.VarChar(200)
+  order         Int      @default(0)
+  isVisible     Boolean  @default(true)
+  opensInNewTab Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  settings SiteSettings @relation(fields: [settingsId], references: [id], onDelete: Cascade)
+
+  @@index([settingsId, order])
+}
