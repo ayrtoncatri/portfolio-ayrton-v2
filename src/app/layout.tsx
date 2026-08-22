@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { FONT_VARIABLES } from '@/lib/fonts';
 import { getSiteSettings } from '@/server/queries/site-settings';
 import './globals.css';
 
 /**
- * Layout raiz. Los metadatos salen de `SiteSettings`, que el dueno edita desde
- * el panel: cambiar el titulo o la descripcion no exige tocar codigo (§5).
+ * Layout raíz. Los metadatos salen de `SiteSettings`, que el dueño edita desde
+ * el panel: cambiar el título o la descripción no exige tocar código (§5).
  */
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
@@ -28,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: settings.defaultDescription,
     keywords: settings.keywords,
     authors: [{ name: 'Ayrton Catri' }],
+    creator: 'Ayrton Catri',
     alternates: { canonical: '/' },
     openGraph: {
       type: 'website',
@@ -46,6 +48,12 @@ export async function generateMetadata(): Promise<Metadata> {
             },
           ]
         : undefined,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: settings.defaultTitle,
+      description: settings.defaultDescription,
+      images: settings.ogImage ? [settings.ogImage.url] : undefined,
     },
     icons: settings.favicon ? { icon: settings.favicon.url } : undefined,
     robots: settings.maintenanceMode ? { index: false, follow: false } : undefined,
@@ -68,7 +76,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const settings = await getSiteSettings();
 
   return (
-    <html lang={settings?.locale ?? 'es-CL'}>
+    <html lang={settings?.locale ?? 'es-CL'} className={FONT_VARIABLES}>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

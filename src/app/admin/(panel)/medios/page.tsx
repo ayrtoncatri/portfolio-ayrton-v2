@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { MediaManager } from '@/components/admin/forms/media-manager';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
 import { contarReferenciasDeMedio, getMedios } from '@/server/queries/media';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default async function AdminMediosPage() {
   const medios = await getMedios();
 
-  // Se cuenta cuantas entidades referencian cada archivo ANTES de ofrecer el
+  // Se cuenta cuántas entidades referencian cada archivo ANTES de ofrecer el
   // borrado (docs/data-model.md §10, punto 8). Con este volumen (decenas de
   // filas) el costo es irrelevante frente al riesgo de borrar a ciegas.
   const conReferencias = await Promise.all(
@@ -31,16 +32,12 @@ export default async function AdminMediosPage() {
   );
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Medios</h1>
-        <p className="text-sm text-parchment/60">
-          Imagenes y documentos del sitio. Antes de borrar se indica en cuantos lugares se
-          usa cada archivo.
-        </p>
-      </header>
-
+    <ContenedorDePagina ancho="completo">
+      <CabeceraDePagina
+        titulo="Medios"
+        descripcion="Imágenes y documentos del sitio. Antes de borrar se indica en cuántos lugares se usa cada archivo."
+      />
       <MediaManager medios={conReferencias} />
-    </div>
+    </ContenedorDePagina>
   );
 }

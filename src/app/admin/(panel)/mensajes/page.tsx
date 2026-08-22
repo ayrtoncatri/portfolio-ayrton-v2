@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { MessageList } from '@/components/admin/forms/message-list';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
 import { getMensajesDeContacto } from '@/server/queries/contact';
 
 export const dynamic = 'force-dynamic';
@@ -11,16 +12,19 @@ export const metadata: Metadata = {
 
 export default async function AdminMensajesPage() {
   const mensajes = await getMensajesDeContacto();
+  const sinLeer = mensajes.filter((mensaje) => !mensaje.isRead).length;
+
+  const resumen =
+    mensajes.length === 0
+      ? 'Bandeja de solo lectura del formulario público.'
+      : mensajes.length +
+        ' en la bandeja, ' +
+        sinLeer +
+        ' sin leer. Los mensajes se guardan aunque falle el envío por correo, así que aquí no se pierde ninguno.';
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Mensajes recibidos</h1>
-        <p className="text-sm text-parchment/60">
-          Bandeja de solo lectura. Los mensajes se guardan aunque falle el envio por
-          correo, asi que aqui no se pierde ninguno.
-        </p>
-      </header>
+    <ContenedorDePagina ancho="lista">
+      <CabeceraDePagina titulo="Mensajes recibidos" descripcion={resumen} />
 
       <MessageList
         mensajes={mensajes.map((mensaje) => ({
@@ -36,6 +40,6 @@ export default async function AdminMensajesPage() {
           createdAt: mensaje.createdAt.toISOString(),
         }))}
       />
-    </div>
+    </ContenedorDePagina>
   );
 }

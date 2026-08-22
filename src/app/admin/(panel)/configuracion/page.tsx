@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SettingsForm } from '@/components/admin/forms/settings-form';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
 import { getSiteSettingsParaPanel } from '@/server/queries/site-settings';
 
 export const dynamic = 'force-dynamic';
@@ -13,15 +14,12 @@ export default async function AdminConfiguracionPage() {
   const settings = await getSiteSettingsParaPanel();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Configuración del sitio</h1>
-        <p className="text-sm text-parchment/60">
-          Metadatos SEO, imagenes sociales, tema, navegacion y CV descargable.
-        </p>
-      </header>
-
+    <ContenedorDePagina>
+      <CabeceraDePagina
+        titulo="Configuración del sitio"
+        descripcion="Metadatos SEO, imágenes sociales, tema, navegación y CV descargable."
+      />
       <SettingsForm settings={settings} />
-    </div>
+    </ContenedorDePagina>
   );
 }
