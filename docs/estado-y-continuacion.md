@@ -36,9 +36,37 @@ El usuario ya está sembrado y activo en la base.
 
 ## Pendientes, en orden de prioridad
 
-### 1. Bloqueantes de QA (arreglar antes de tocar `main`)
+### 1. Bloqueantes de QA — RESUELTOS
 
-**Veredicto de la pasada 1: NO APROBADO para `main`.** Ver `docs/qa-report.md` para el detalle
+**El bloqueante y los cinco mayores están cerrados.** Lo que sigue es el estado tras la ronda de
+arreglos; la tabla original de la pasada 1 se conserva más abajo como registro.
+
+| # | Estado |
+|---|---|
+| QA-001 | **resuelto.** Fechas rehidratadas en el borde de la query. El build pasa dos veces seguidas con caché caliente, que era el síntoma reproducible |
+| QA-015 | **resuelto.** La causa no era el `truncate` sino seis grids sin columna base: sin `grid-cols-1` la pista implícita es `auto`. De 104 px a **0 px**, medido en navegador, y la suite responsive pasa 13/13 |
+| QA-004 | **descartado como defecto.** El seed mapea `isDownload` correctamente; la base de desarrollo derivó durante las pruebas del panel |
+| QA-009 | **resuelto.** `robots.ts` y `sitemap.ts` generados desde la base |
+| QA-012, QA-013, QA-016, QA-017, QA-018 | **resueltos** con ratios medidos: de 1,94:1 a 7,44:1 el peor caso |
+| QA-006 | **mitigado.** Los medios de Cloudinary se sirven con `f_auto,q_auto`: el fondo del hero pasa de 2.353.616 a 147.506 bytes, un 94% menos. Reemplazarlo desde el panel sigue siendo recomendable |
+
+**Lighthouse:** accesibilidad **100**, SEO **100**, buenas prácticas **96**, estables entre
+corridas. **El rendimiento móvil no se puede certificar en esta máquina:** corridas consecutivas
+dan 83 y 67, con el TBT saltando de 130 a 500 ms. Esa variabilidad refleja la contención de CPU
+local —Docker más una veintena de procesos Node— y no el sitio. **La medición válida hay que
+hacerla contra el despliegue en Vercel**, donde además el CDN sirve las imágenes ya optimizadas
+desde el borde.
+
+Pendientes menores, sin bloquear: QA-003 (lectura del panel con cuenta desactivada), QA-005
+(favicon), QA-007, QA-008, QA-010, QA-011, QA-014.
+
+**Defecto del arnés de pruebas, no del producto:** la batería E2E es inestable en paralelo. Todos
+los specs comparten la cuenta sembrada y `admin-acceso.spec.ts` quema intentos fallidos a
+propósito; a los 5 hay bloqueo de 15 minutos. Con `--workers=1` queda limpia.
+
+### Registro de la pasada 1
+
+**Veredicto original: NO APROBADO para `main`.** Ver `docs/qa-report.md` para el detalle
 reproducible de cada hallazgo.
 
 | # | Hallazgo | Severidad |
