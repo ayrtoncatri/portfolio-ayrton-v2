@@ -1,6 +1,9 @@
+import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { CabeceraDePagina, ContenedorDePagina } from '@/components/admin/pagina';
 import { ExperienceList } from '@/components/admin/forms/experience-list';
+import { Button } from '@/components/ui/button';
 import { getExperienciasParaPanel } from '@/server/queries/experience';
 
 export const dynamic = 'force-dynamic';
@@ -10,25 +13,33 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/**
+ * Colección de experiencias (brief §5).
+ *
+ * La acción principal pasa por la primitiva `Button`, no por un `<Link>` con
+ * clases sueltas. Ese atajo fue exactamente el origen de QA-016: la clase
+ * `text-boreal` no existía en `@theme`, Tailwind no generaba nada y el texto
+ * heredaba `parchment` sobre `ice`, quedando en 1,94:1. Con `Button` el par es
+ * `night` sobre `ice` = 7,44:1 (AAA), y el mismo error ya no es posible porque
+ * el color no se escribe aquí.
+ */
 export default async function AdminExperienciaPage() {
   const experiencias = await getExperienciasParaPanel();
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Experiencia</h1>
-          <p className="text-sm text-parchment/60">
-            Lista ordenable. El orden de aqui es el del sitio publico.
-          </p>
-        </div>
-        <Link
-          href="/admin/experiencia/nueva"
-          className="rounded-md bg-ice px-4 py-2 text-sm font-medium text-boreal hover:bg-ice/85"
-        >
-          Nueva experiencia
-        </Link>
-      </header>
+    <ContenedorDePagina ancho="lista">
+      <CabeceraDePagina
+        titulo="Experiencia"
+        descripcion="Cada entrada de tu trayectoria profesional. El orden de esta lista es el que ve el visitante en /experiencia."
+        acciones={
+          <Button asChild>
+            <Link href="/admin/experiencia/nueva">
+              <Plus aria-hidden="true" />
+              Nueva experiencia
+            </Link>
+          </Button>
+        }
+      />
 
       <ExperienceList
         experiencias={experiencias.map((experiencia) => ({
@@ -37,8 +48,10 @@ export default async function AdminExperienciaPage() {
           role: experiencia.role,
           periodLabel: experiencia.periodLabel,
           isPublished: experiencia.isPublished,
+          isCurrent: experiencia.isCurrent,
+          logros: experiencia.achievements.length,
         }))}
       />
-    </div>
+    </ContenedorDePagina>
   );
 }

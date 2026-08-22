@@ -18,10 +18,20 @@ import { cn } from '@/lib/utils';
  *  - el error va en un `role="alert"`, así que se anuncia en cuanto aparece;
  *  - el borde de los controles usa `edge-strong` (3,04:1 sobre la superficie),
  *    que es lo que exige WCAG 1.4.11 para identificar un componente.
+ *
+ * Dos clases se corrigieron por el mismo motivo que QA-018 en el panel, con
+ * los ratios recalculados sobre los tokens exactos:
+ *  - `placeholder:text-faint/70` componía #657081 sobre `night` → **3,73:1**,
+ *    por debajo del 4,5:1 de WCAG 1.4.3. Hoy ningún campo declara
+ *    `placeholder` —la etiqueta es un `<label>` real— así que el defecto era
+ *    latente; con `faint` puro son **6,39:1** y deja de serlo.
+ *  - `hover:border-ice/60` componía #516C85 → **3,42:1**, prácticamente el
+ *    mismo valor que el borde en reposo (3,40:1): el hover no comunicaba nada.
+ *    Con `ice` sin transparencia son **7,44:1**.
  */
 
 const CLASES_CONTROL =
-  'w-full rounded-sm border border-edge-strong bg-night/60 px-4 py-3 font-sans text-base text-parchment transition-colors placeholder:text-faint/70 hover:border-ice/60 focus:border-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-bright disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-rust';
+  'w-full rounded-sm border border-edge-strong bg-night/60 px-4 py-3 font-sans text-base text-parchment transition-colors placeholder:text-faint hover:border-ice focus:border-ice focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ice-bright disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-rust';
 
 function descritoPor(id: string, ayuda?: string, error?: string): string | undefined {
   return (

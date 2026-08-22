@@ -7,6 +7,7 @@ import { cambioPasswordSchema } from '@/lib/schemas/admin-user';
 import { cambiarPassword } from '@/server/actions/auth';
 import { Boton } from '../boton';
 import { CampoTexto, Fieldset } from '../campos';
+import { useAvisoDeErrores } from '../errores-de-formulario';
 import { useAccion } from '../usar-accion';
 
 type Entrada = z.input<typeof cambioPasswordSchema>;
@@ -14,6 +15,7 @@ type Salida = z.output<typeof cambioPasswordSchema>;
 
 export function PasswordForm() {
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
 
   const {
     register,
@@ -39,7 +41,11 @@ export function PasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(enviar)} className="flex flex-col gap-6" noValidate>
+    <form
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-6"
+      noValidate
+    >
       <Fieldset
         titulo="Cambiar contraseña"
         descripcion="Mínimo 12 caracteres, con mayúsculas, minúsculas y números."

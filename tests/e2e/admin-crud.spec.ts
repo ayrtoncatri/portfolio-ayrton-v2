@@ -180,56 +180,54 @@ test.describe('Proyectos, coleccion ordenable con slug unico', () => {
   });
 
   /**
-   * QA-012 (defecto conocido, severidad mayor).
+   * QA-012, CORREGIDO.
    *
-   * El servidor SI rechaza publicar sin portada; comprobado invocando
-   * `crearProyecto` por POST directo, que responde
-   * `{"ok":false,"error":"Para publicar un proyecto necesitas una imagen de portada."}`.
+   * El servidor siempre rechazo publicar sin portada. Lo que fallaba era la
+   * interfaz: el resolver de React Hook Form cortaba el envio y adjuntaba el
+   * error a `coverImageId`, un campo que viaja en un `<input hidden>` y no
+   * tenia hueco donde pintarse. El boton no hacia nada, sin toast y sin
+   * mensaje.
    *
-   * Lo que falla es la interfaz: el resolver de React Hook Form corta el envio
-   * antes de llegar al servidor y adjunta el error a `coverImageId`, un campo
-   * que no tiene hueco visible en el formulario. Resultado: el boton no hace
-   * nada, sin toast y sin mensaje.
+   * La correccion tiene dos mitades, y este escenario acepta cualquiera de las
+   * dos porque las dos avisan al usuario:
+   *   - `SelectorDeImagen` recibe el error y lo muestra con `role="alert"`;
+   *   - `handleSubmit(enviar, avisarDeErrores)` levanta un toast cuando la
+   *     validacion del cliente corta el envio.
    *
-   * Se marca `test.fail()` a proposito: el escenario describe el comportamiento
-   * CORRECTO. El dia que se arregle el defecto, Playwright avisara de que este
-   * test "paso inesperadamente" y habra que quitarle el `fail`.
+   * El `test.fail()` que llevaba este escenario se retiro aqui, que es
+   * exactamente lo que pedia `docs/qa-report.md` para el dia en que el defecto
+   * quedara arreglado.
    */
-  test.fail(
-    'publicar sin portada avisa al usuario (QA-012: hoy falla en silencio)',
-    async ({ page }, info) => {
-      const sufijo = marca(info);
-      const titulo = `Sin portada ${sufijo}`;
+  test('publicar sin portada avisa al usuario (QA-012)', async ({ page }, info) => {
+    const sufijo = marca(info);
+    const titulo = `Sin portada ${sufijo}`;
 
-      await page.goto('/admin/proyectos/nuevo');
-      await page.locator('#title').fill(titulo);
-      await page.locator('#slug').fill(sufijo);
-      await page.locator('#category').fill('QA');
-      await page.locator('#year').fill('2026');
-      await page.locator('#role').fill('QA');
-      await page
-        .locator('#summary')
-        .fill('Resumen suficientemente largo para superar la validacion minima.');
-      await page
-        .locator('#description')
-        .fill(
-          'Descripcion suficientemente larga para superar la validacion minima del detalle.'
-        );
-      await page.locator('#project-published').check();
-      await page.getByRole('button', { name: 'Crear proyecto' }).click();
+    await page.goto('/admin/proyectos/nuevo');
+    await page.locator('#title').fill(titulo);
+    await page.locator('#slug').fill(sufijo);
+    await page.locator('#category').fill('QA');
+    await page.locator('#year').fill('2026');
+    await page.locator('#role').fill('QA');
+    await page
+      .locator('#summary')
+      .fill('Resumen suficientemente largo para superar la validacion minima.');
+    await page
+      .locator('#description')
+      .fill(
+        'Descripcion suficientemente larga para superar la validacion minima del detalle.'
+      );
+    await page.locator('#project-published').check();
+    await page.getByRole('button', { name: 'Crear proyecto' }).click();
 
-      // Algo tiene que decirle al usuario por que no se guardo: toast o mensaje
-      // junto al campo. Hoy no aparece ninguno de los dos.
-      await expect(
-        page
-          .locator('[data-sonner-toast][data-type="error"]')
-          .or(
-            page.getByText('Para publicar un proyecto necesitas una imagen de portada.')
-          )
-          .first()
-      ).toBeVisible({ timeout: 8_000 });
-    }
-  );
+    // Algo tiene que decirle al usuario por que no se guardo: toast o mensaje
+    // junto al campo. Con la correccion aparecen los dos.
+    await expect(
+      page
+        .locator('[data-sonner-toast][data-type="error"]')
+        .or(page.getByText('Para publicar un proyecto necesitas una imagen de portada.'))
+        .first()
+    ).toBeVisible({ timeout: 8_000 });
+  });
 
   test('el proyecto NO se crea cuando se intenta publicar sin portada', async ({
     page,

@@ -49,7 +49,9 @@ export function CabeceraDePagina({
           ) : null}
         </div>
 
-        {acciones ? <div className="flex shrink-0 gap-2">{acciones}</div> : null}
+        {acciones ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">{acciones}</div>
+        ) : null}
       </div>
     </header>
   );

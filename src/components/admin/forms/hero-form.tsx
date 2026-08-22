@@ -10,6 +10,7 @@ import type { HeroParaPanel } from '@/server/queries/hero';
 import { Boton } from '../boton';
 import { CampoArea, CampoCheckbox, CampoSelect, CampoTexto, Fieldset } from '../campos';
 import { SelectorDeImagen, type ImagenActual } from '../selector-de-imagen';
+import { useAvisoDeErrores } from '../errores-de-formulario';
 import { useAccion } from '../usar-accion';
 
 type Entrada = z.input<typeof heroSchema>;
@@ -46,6 +47,7 @@ function valoresIniciales(hero: HeroParaPanel): Entrada {
 
 export function HeroForm({ hero }: { hero: HeroParaPanel }) {
   const { pendiente, ejecutar } = useAccion();
+  const avisarDeErrores = useAvisoDeErrores();
   const [imagen, setImagen] = useState<ImagenActual>(
     hero?.backgroundImage
       ? {
@@ -86,7 +88,11 @@ export function HeroForm({ hero }: { hero: HeroParaPanel }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(enviar)} className="flex flex-col gap-6" noValidate>
+    <form
+      onSubmit={handleSubmit(enviar, avisarDeErrores)}
+      className="flex flex-col gap-6"
+      noValidate
+    >
       <Fieldset titulo="Textos">
         <CampoTexto
           id="eyebrow"
@@ -156,13 +162,15 @@ export function HeroForm({ hero }: { hero: HeroParaPanel }) {
 
       <Fieldset titulo="Botones" descripcion="Máximo 3. El orden es el de esta lista.">
         {fields.length === 0 ? (
-          <p className="text-xs text-parchment/50">Todavía no hay botones.</p>
+          <p className="text-xs text-muted">
+            Todavía no hay botones. El hero se muestra sin llamadas a la acción.
+          </p>
         ) : null}
 
         {fields.map((campo, indice) => (
           <div
             key={campo.id}
-            className="flex flex-col gap-3 rounded-md border border-white/10 p-3"
+            className="flex flex-col gap-3 rounded-md border border-edge p-3"
           >
             <CampoTexto
               id={`cta-label-${indice}`}
